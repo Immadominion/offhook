@@ -11,6 +11,7 @@
     "practice": "VOICE_URL=wss://api.eu.deepgram.com/v1/agent/converse node --no-warnings --env-file=.env tests/practice.mjs",
     "speed": "VOICE_URL=wss://api.eu.deepgram.com/v1/agent/converse node --no-warnings --env-file=.env tests/speed.mjs"
   },
+  "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",
     "ical.js": "^2.2.1",

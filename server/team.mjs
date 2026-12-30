@@ -8,7 +8,7 @@ import { go } from './net.mjs';
 import { minutes } from './business.mjs';
 const APP_RING_MS = Number(process.env.APP_RING_MS || 45e3), HOUR = 36e5;
 
-export function makeTeam({ store, SITE, calls, allow }) {
+export function makeTeam({ store, SITE, calls, allow, stranger }) {
   const desks = new Set(), picks = new Map(), told = new Map();               // picks: one private link for each place we rang. told: Telegram message → that link
   setInterval(() => { const t = Date.now(); for (const m of [picks, told]) for (const [k, v] of m) if (v.until < t) m.delete(k); }, 6e4).unref();
   const openNow = (b, line) => { const [d, t] = line.now().split(' '); return b.days.includes(new Date(d + 'T12:00Z').getUTCDay()) && t >= b.open && t < b.close; };
@@ -33,7 +33,7 @@ export function makeTeam({ store, SITE, calls, allow }) {
 
   // The customer's own copy, when they gave an email.
   function confirm(line, id) {
-    const x = id && line.booking(id), to = x && String(x.phone || '').trim(); if (!to || !isEmail(to) || !mailOn() || !allow(`customer:${to.toLowerCase()}`, 4, 864e5)) return; const b = line.business, name = bare(b.name) || 'us', when = new Intl.DateTimeFormat('en-US', { timeZone: b.timezone, weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(instant(x.slot, b.timezone)));
+    const x = id && line.booking(id), to = x && String(x.phone || '').trim(); if (!to || !isEmail(to) || !mailOn() || !stranger(line.id, to)) return; const b = line.business, name = bare(b.name) || 'us', when = new Intl.DateTimeFormat('en-US', { timeZone: b.timezone, weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(instant(x.slot, b.timezone)));
     mail(to, { title: `You’re booked with ${name}`, text: [when, bare(b.theirPlace ? x.address : b.area)].filter(Boolean).join('\n'), button: { text: 'Change it', url: `${SITE}/line/${line.id}` }, foot: `Ring ${name} any time to move or cancel it.`, files: [{ name: 'booking.ics', type: 'text/calendar', text: theirs(line, x) }], id: `customer-${line.id}-${id}-${x.slot.replace(/\D/g, '')}` });
   }
 

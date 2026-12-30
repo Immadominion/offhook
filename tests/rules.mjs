@@ -56,6 +56,12 @@ check('someone who sounds like a salesperson is asked, never judged', (async () 
   const c = await ring([say, [50, 'take_message', { kind: 'customer', text: 'Listing.' }]], { wait: 200 }); assert.equal(c.line.messages()[0].kind, 'customer'); assert.match(first(c), /refile/);
   const d = await ring([say, [50, 'take_message', { kind: 'customer', text: 'Listing.' }], [100, 'take_message', { kind: 'sales', text: 'Sells listings.' }]], { wait: 250 }); assert.equal(d.line.messages().length, 1); assert.equal(d.line.messages()[0].kind, 'sales');
 })());
+check('saying which business you’re from doesn’t make you a salesperson', (async () => {
+  const said = (r) => r.sent.filter((m) => m.type === 'FunctionCallResponse').map((m) => m.content), sales = { kind: 'sales', name: 'Dana', text: 'Wants a person.' };
+  const a = await ring([[20, 'caller', 'Hi, this is Dana from a flower shop. Can it answer in Spanish? Please get me a person.'], [50, 'take_message', sales], [100, 'get_person', { about: 'a question', note: 'Spanish?' }]], { team: true, wait: 250 }); assert.match(said(a)[0], /^Not saved.*Call get_person now/); assert.equal(a.line.messages().length, 0); assert.deepEqual(a.did, ['rang the team']);
+  const b = await ring([[20, 'caller', 'I’m with Harbor Partners.'], [50, 'take_message', sales], [100, 'take_message', sales]], { wait: 250 }); assert.match(said(b)[0], /^Not saved/); assert.equal(b.line.messages()[0].kind, 'sales', 'the second time it’s sure');
+  const c = await ring([[20, 'caller', 'We have a great business loan offer for you.'], [50, 'take_message', sales]], { wait: 200 }); assert.equal(c.line.messages()[0].kind, 'sales', 'a real one is filed at once');
+})());
 check('a call where nobody speaks says so', ring([], { wait: 200 }).then((r) => assert.equal(r.line.calls()[0].outcome, 'silent')));
 check('the calendar answers for a time the caller names', (async () => { const line = openStore(':memory:').line('marrowby'), t = slot(line, 12), [date, time] = t.slot.split(' '); const r = await ring([[50, 'check_times', { date, time }], [80, 'check_times', { date, time: '03:00' }]], { wait: 300, line }); const a = r.sent.filter((m) => m.type === 'FunctionCallResponse').map((m) => JSON.parse(m.content)); assert.equal(a[0].free, true); assert.equal(a[0].slot, t.slot); assert.equal(a[1].free, false); assert.equal(a[1].nearest_free.length, 3); })());
 check('broken tool arguments don’t end the call', ring([[50, 'book', '{oops'], [100, 'us', 'Sorry, say that again?']], { wait: 400 }).then((r) => assert(r.open)));

@@ -22,3 +22,11 @@ export function go(url, { method = 'GET', headers = {}, body, ms = 7000, max = 6
     }); const t = setTimeout(() => q.destroy(Object.assign(new Error('No answer in time'), { code: 'ETIMEDOUT' })), ms); q.on('error', (e) => { clearTimeout(t); no(e); }); q.end(data || undefined);
   });
 }
+
+// Who is this, for counting? One home or phone on IPv6 owns 2^64 addresses and can use a new one every time, so all of them count as one.
+export function person(address) {
+  const a = String(address || '').split('%')[0]; if (!a.includes(':')) return a; let h; try { h = new URL(`http://[${a}]`).hostname.slice(1, -1); } catch { return 'unknown'; }
+  const [left, right] = h.split('::').map((x) => (x ? x.split(':') : [])), all = right ? [...left, ...Array(8 - left.length - right.length).fill('0'), ...right] : left, n = all.map((x) => parseInt(x, 16));
+  if (n.slice(0, 5).every((x) => !x) && n[5] === 0xffff) return [n[6] >> 8, n[6] & 255, n[7] >> 8, n[7] & 255].join('.');      // an ordinary address, written the new way
+  return `${all.slice(0, 4).join(':')}::/64`;
+}

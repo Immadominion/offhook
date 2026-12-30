@@ -1,4 +1,4 @@
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { gzipSync } from 'node:zlib'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
+import http from 'node:http'; import { person } from './net.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { gzipSync } from 'node:zlib'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { openStore } from './store.mjs';
 import { Call, Setup } from './call.mjs';
@@ -17,7 +17,7 @@ store.tidy(); setInterval(() => store.tidy(), 36e5).unref();
 
 const hits = new Map(); setInterval(() => { const t = Date.now(); for (const [k, h] of hits) if (h.until < t) hits.delete(k); }, 6e4).unref();
 function allow(key, max, ms) { const t = Date.now(), h = hits.get(key); if (!h || h.until < t) { hits.set(key, { n: 1, until: t + ms }); return true; } return ++h.n <= max; }
-const ip = (q) => (process.env.TRUST_PROXY === '1' && q.headers['fly-client-ip']) || q.socket.remoteAddress;
+const ip = (q) => person((process.env.TRUST_PROXY === '1' && q.headers['fly-client-ip']) || q.socket.remoteAddress);
 const ours = (q) => { const h = q.headers.host || ''; return LOCAL ? h === `127.0.0.1:${PORT}` || h === `localhost:${PORT}` : h === new URL(SITE).host; };
 const sameSite = (q) => { const o = q.headers.origin; if (!o) return q.method === 'GET' || !q.headers.cookie; try { return new URL(o).host === q.headers.host; } catch { return false; } };
 // One browser can hold the keys to several businesses. ?line= says which one is meant, and only counts if its key is here.
@@ -25,9 +25,10 @@ const keysOf = (q) => (/(?:^|; )offhook=([\w.-]+)/.exec(q.headers.cookie || '')?
 const mine = (q) => keysOf(q).map((k) => ({ key: k, ...store.session(k) })).filter((x) => x.line);
 function office(q, u) { const all = mine(q), want = u.searchParams.get('line'), x = want ? all.find((s) => s.line === want) : all.at(-1), l = x && store.line(x.line); if (l) return { l, who: x, all }; const h = OWNER_HERE && want && store.line(want); return h ? { l: h, who: { line: want, role: 'owner' }, all } : null; }
 const giveKey = (q, line, person) => setKeys([...mine(q).filter((x) => x.line !== line).map((x) => x.key), store.key(line, 'browser', person)]);
-const { confirm, desks, desk, pick, look, act, tell, send: sendTo, summaries, telegram, bot } = makeTeam({ store, SITE, calls, allow }); if (process.env.TELEGRAM_TOKEN) telegram();
-// Every email to an address nobody has proved yet goes through here: so many a day from one business, from one connection, and to one address.
-const mayMail = (l, q, to) => mailOn() && allow(`mail-line:${l.id}`, 40, 864e5) && allow(`mail-ip:${ip(q)}`, 80, 864e5) && allow(`confirm:${String(to).trim().toLowerCase()}`, 3, 864e5);
+// Every email to an address nobody has proved goes through here, bookings too: so many a day to one address, from one business, and from all of us.
+const stranger = (id, to, more = () => true) => allow(`mail-to:${String(to).trim().toLowerCase()}`, 4, 864e5) && more() && allow(`mail-line:${id}`, 150, 864e5) && allow('mail-all', 1000, 864e5);
+const { confirm, desks, desk, pick, look, act, tell, send: sendTo, summaries, telegram, bot } = makeTeam({ store, SITE, calls, allow, stranger }); if (process.env.TELEGRAM_TOKEN) telegram();
+const mayMail = (l, q, to) => mailOn() && stranger(l.id, to, () => allow(`mail-asks:${l.id}`, 40, 864e5) && allow(`mail-ip:${ip(q)}`, 80, 864e5));
 const refreshAll = () => { for (const id of new Set([...desks].map((d) => d.line))) refresh(store.line(id)); };
 
 /* ---------- pages ---------- */
@@ -50,7 +51,7 @@ const UP = new Date().toISOString(); let tries = 0;                             
 async function api(q, r, u) {
   const p = u.pathname.slice(5), key = `${q.method} ${p}`; if (!sameSite(q)) return send(r, 403, { error: 'This has to come from our own page.' });
   const body = async () => { if (!/^application\/json/.test(q.headers['content-type'] || '')) throw Object.assign(new Error('Send JSON'), { status: 415 }); const o = JSON.parse(await read(q) || '{}'); if (!o || typeof o !== 'object') throw new SyntaxError(); return o; };
-  if (key === 'GET status') return send(r, 200, { answering: !!process.env.DEEPGRAM_API_KEY, up_since: UP, connectors: [['Slack', slackOn(), 'our front desk rings our team'], ['Box', boxOn(), 'a note of every call to our front desk is filed']].map(([name, on, does]) => { const w = store.workedAt(name); return { name, on, does, worked: w?.times || 0, last: w ? new Date(w.at).toISOString() : null }; }) });
+  if (key === 'GET status') return send(r, 200, { answering: !!process.env.DEEPGRAM_API_KEY, up_since: UP, connectors: [['Slack', slackOn(), 'our front desk rings our team'], ['Box', boxOn(), 'a note of every call to our front desk is filed']].map(([name, on, does]) => { const w = store.workedAt(name); return { name, on, does, worked: w?.times || 0, last: w ? new Date(w.at).toISOString() : null }; }).filter((c) => c.on || c.worked) });
   if (key === 'GET examples') return send(r, 200, EXAMPLES.map(({ id, trade, place, ask, b }) => ({ id, trade, place, ask, name: b.name, details: b })));
   if (key === 'GET times') return send(r, 200, { minutes: store.line('offhook').business.length, times: store.line('offhook').freeTimes().map((t) => ({ slot: t.slot, at: instant(t.slot, store.line('offhook').business.timezone) })) });
   if (key === 'POST book') {
