@@ -2,7 +2,7 @@
 import { APPS, deliver } from './reach.mjs';
 import { mail, mailOn } from './mail.mjs';
 import { slack, slackOn } from './slack.mjs'; import { box, boxOn, note } from './box.mjs';
-import { feed, theirs, instant, ics } from './calendar.mjs';
+import { feed, theirs, instant, ics, bare } from './calendar.mjs';
 import { secret, isEmail } from './account.mjs';
 import { go } from './net.mjs';
 import { minutes } from './business.mjs';
@@ -33,8 +33,8 @@ export function makeTeam({ store, SITE, calls, allow }) {
 
   // The customer's own copy, when they gave an email.
   function confirm(line, id) {
-    const x = id && line.booking(id), to = x && String(x.phone || '').trim(); if (!to || !isEmail(to) || !mailOn() || !allow(`customer:${to.toLowerCase()}`, 4, 864e5)) return; const b = line.business, when = new Intl.DateTimeFormat('en-US', { timeZone: b.timezone, weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(instant(x.slot, b.timezone)));
-    mail(to, { title: `You’re booked with ${b.name}`, text: [when, b.theirPlace ? x.address : b.area, x.note].filter(Boolean).join('\n'), button: { text: 'Change it', url: `${SITE}/line/${line.id}` }, foot: `Ring ${b.name} any time to move or cancel it.`, files: [{ name: 'booking.ics', type: 'text/calendar', text: theirs(line, x) }], id: `customer-${line.id}-${id}-${x.slot.replace(/\D/g, '')}` });
+    const x = id && line.booking(id), to = x && String(x.phone || '').trim(); if (!to || !isEmail(to) || !mailOn() || !allow(`customer:${to.toLowerCase()}`, 4, 864e5)) return; const b = line.business, name = bare(b.name) || 'us', when = new Intl.DateTimeFormat('en-US', { timeZone: b.timezone, weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(instant(x.slot, b.timezone)));
+    mail(to, { title: `You’re booked with ${name}`, text: [when, b.theirPlace ? bare(x.address) : b.area].filter(Boolean).join('\n'), button: { text: 'Change it', url: `${SITE}/line/${line.id}` }, foot: `Ring ${name} any time to move or cancel it.`, files: [{ name: 'booking.ics', type: 'text/calendar', text: theirs(line, x) }], id: `customer-${line.id}-${id}-${x.slot.replace(/\D/g, '')}` });
   }
 
   const desk = {
@@ -55,7 +55,7 @@ export function makeTeam({ store, SITE, calls, allow }) {
       if (line.kind === 'ours' && boxOn() && call.outcome !== 'silent') { const n = note(line, call); box(n.name, n.text).then((x) => x.ok && store.worked('Box')); }
       if (line.kind !== 'owner') return; line.spend(used); const w = line.warn(); if (!w) return;
       const m = { event: 'minutes', title: w.out ? (w.paid ? 'Your minutes for this month are used up' : 'Your line has stopped answering') : `${Math.max(1, Math.round(w.left))} minutes left`, text: w.out ? (w.paid ? 'It keeps answering for another hour of calls. Add minutes to stay open.' : 'The free minutes are used up. Callers now see that nobody can answer.') : 'Your line stops answering when they run out.', button: button(line, 'plan', 'Keep it running') }; tell(line, m);
-      const had = new Set(line.channels().filter((c) => c.kind === 'email' && c.ready).map((c) => c.address.email)); if (mailOn()) for (const p of line.people()) if (p.role === 'owner' && p.email && p.devices && !had.has(p.email)) mail(p.email, m);
+      const had = new Set(line.channels().filter((c) => c.kind === 'email' && c.ready).map((c) => c.address.email)); if (mailOn()) for (const p of line.people()) if (p.role === 'owner' && p.email && p.sure && p.devices && !had.has(p.email)) mail(p.email, m);
     }
   };
 

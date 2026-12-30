@@ -31,7 +31,7 @@ export const APPS = {
     check: own(/./), send: (a, m) => { const at = Math.floor(Date.now() / 1000), body = JSON.stringify({ event: m.event, at: new Date().toISOString(), business: m.business, title: m.title, text: m.text, link: m.button.url, ...(m.reply ? { reply: m.reply } : {}), ...(m.data || {}) }); return { url: a.url, body, headers: { 'offhook-signature': `t=${at},v1=${createHmac('sha256', a.key).update(`${at}.${body}`).digest('hex')}` } }; } }
 };
 // What the owner sees of a saved address: enough to know which one it is, never enough to use it.
-export const mask = (c) => (c.kind === 'email' ? c.address.email : c.kind === 'ntfy' ? c.address.topic : c.kind === 'telegram' ? '' : (() => { const u = new URL(c.address.url); return `${u.hostname}/…${u.href.slice(-4)}`; })());
+export const mask = (c, boss) => (c.kind === 'email' ? c.address.email : c.kind === 'ntfy' ? (boss ? c.address.topic : `…${c.address.topic.slice(-4)}`) : c.kind === 'telegram' ? '' : (() => { const u = new URL(c.address.url); return `${u.hostname}/…${u.href.slice(-4)}`; })());
 
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // → { ok, id?, gone?, trouble? }. Someone waiting on the line gets one quick second try. Everything else is tried three times.

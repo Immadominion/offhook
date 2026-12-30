@@ -17,7 +17,7 @@ const nice = (date) => new Date(date + 'T12:00Z').toLocaleDateString('en-US', { 
 export function openStore(file) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
-  db.exec(`PRAGMA journal_mode=WAL;
+  db.exec(`PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS lines(id TEXT PRIMARY KEY, kind TEXT, details TEXT, made_at INTEGER);
     CREATE TABLE IF NOT EXISTS keys(hash TEXT PRIMARY KEY, line TEXT, use TEXT, made_at INTEGER);
     CREATE TABLE IF NOT EXISTS callers(line TEXT, number TEXT, name TEXT, address TEXT, last_at INTEGER, calls INTEGER DEFAULT 0, kind TEXT, PRIMARY KEY(line,number));
@@ -25,7 +25,7 @@ export function openStore(file) {
     CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, line TEXT, call TEXT, number TEXT, name TEXT, phone TEXT, kind TEXT, text TEXT, at INTEGER, done INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS calls(id TEXT PRIMARY KEY, line TEXT, number TEXT, name TEXT, started INTEGER, ended INTEGER, outcome TEXT, note TEXT, transcript TEXT);
     CREATE INDEX IF NOT EXISTS calls_line ON calls(line,started); CREATE INDEX IF NOT EXISTS bookings_line ON bookings(line,slot);${TABLES}`);
-  const has = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some((x) => x.name === c); for (const [t, c, type] of [['keys', 'person', 'INTEGER'], ['keys', 'seen', 'INTEGER'], ['bookings', 'call', 'TEXT'], ['plans', 'own', 'INTEGER DEFAULT 0']]) if (!has(t, c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${type}`);
+  const has = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some((x) => x.name === c); for (const [t, c, type] of [['people', 'sure', 'INTEGER DEFAULT 0'], ['keys', 'person', 'INTEGER'], ['keys', 'seen', 'INTEGER'], ['bookings', 'call', 'TEXT'], ['plans', 'own', 'INTEGER DEFAULT 0']]) if (!has(t, c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${type}`);
   const busy = new Map(), made = new Map(), q = (s) => made.get(s) || made.set(s, db.prepare(s)).get(s);
   for (const x of EXAMPLES) q("INSERT INTO lines VALUES(?,'example',?,?) ON CONFLICT(id) DO UPDATE SET details=excluded.details").run(x.id, JSON.stringify(x.b), Date.now());
   q("INSERT INTO lines VALUES(?,'ours',?,?) ON CONFLICT(id) DO NOTHING").run(OURS.id, JSON.stringify(OURS.b), Date.now());   // ours can be edited in the office, so it is only written once

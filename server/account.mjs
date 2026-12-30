@@ -15,23 +15,25 @@ export const TABLES = `
   CREATE TABLE IF NOT EXISTS calendars(line TEXT PRIMARY KEY, out TEXT, theirs TEXT, trouble TEXT);
   CREATE INDEX IF NOT EXISTS channels_line ON channels(line);`;
 const day = () => new Date().toISOString().slice(0, 10), short = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
+const newId = () => randomInt(1, 2 ** 47);                                      // never the number of something deleted, so an old link can't open a new thing
 export const isEmail = (v) => /^[^\s@<>",;:\\()[\]]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(String(v || '').trim()) && String(v).length < 200;
 
 export const lineAccount = (q, id) => {
   const plan = () => q('SELECT * FROM plans WHERE line=?').get(id) || (q('INSERT INTO plans(line) VALUES(?)').run(id), q('SELECT * FROM plans WHERE line=?').get(id)), view = (c) => c && { ...c, address: JSON.parse(c.address), hears: JSON.parse(c.hears), ready: !!c.ready };
   return {
     /* people */
-    people: () => q('SELECT p.id, p.name, p.email, p.role, MAX(k.seen) seen, COUNT(k.hash) devices FROM people p LEFT JOIN keys k ON k.person=p.id WHERE p.line=? GROUP BY p.id ORDER BY p.role=\'owner\' DESC, p.id').all(id),
+    people: () => q('SELECT p.id, p.name, p.email, p.role, p.sure, MAX(k.seen) seen, COUNT(k.hash) devices FROM people p LEFT JOIN keys k ON k.person=p.id WHERE p.line=? GROUP BY p.id ORDER BY p.role=\'owner\' DESC, p.made_at').all(id),
     person: (key) => q('SELECT * FROM people WHERE id=? AND line=?').get(Number(key), id),
-    addPerson: ({ name, email, role = 'team' }) => Number(q('INSERT INTO people(line,name,email,role,made_at) VALUES(?,?,?,?,?)').run(id, short(name, 60) || null, email ? short(email, 200).toLowerCase() : null, role === 'owner' ? 'owner' : 'team', Date.now()).lastInsertRowid),
-    changePerson: (key, { name, email }) => q('UPDATE people SET name=COALESCE(?,name), email=COALESCE(?,email) WHERE id=? AND line=?').run(name ? short(name, 60) : null, email ? short(email, 200).toLowerCase() : null, Number(key), id).changes > 0,
+    addPerson: ({ name, email, role = 'team' }) => Number(q('INSERT INTO people(id,line,name,email,role,made_at) VALUES(?,?,?,?,?,?)').run(newId(), id, short(name, 60) || null, email ? short(email, 200).toLowerCase() : null, role === 'owner' ? 'owner' : 'team', Date.now()).lastInsertRowid),
+    changePerson: (key, { name, email }) => q('UPDATE people SET name=COALESCE(?1,name), sure=CASE WHEN ?2 IS NULL OR ?2=email THEN sure ELSE 0 END, email=COALESCE(?2,email) WHERE id=?3 AND line=?4').run(name ? short(name, 60) : null, email ? short(email, 200).toLowerCase() : null, Number(key), id).changes > 0,
+    proved: (key, email) => q('UPDATE people SET sure=1 WHERE id=? AND line=? AND email=?').run(Number(key), id, String(email || '').toLowerCase()).changes > 0,   // they opened a link we mailed to it
     removePerson(key) { const p = q('SELECT * FROM people WHERE id=? AND line=?').get(Number(key), id); if (!p) return false; if (p.role === 'owner' && q("SELECT COUNT(*) n FROM people WHERE line=? AND role='owner'").get(id).n < 2) return false; q('DELETE FROM keys WHERE person=? AND line=?').run(p.id, id); return q('DELETE FROM people WHERE id=?').run(p.id).changes > 0; },
     /* one-time links: a new device, a teammate, a sign-in by email, joining Telegram */
     link(use, ms, data = {}) { const t = secret(); q('INSERT INTO links VALUES(?,?,?,?,?)').run(hash(t), id, use, JSON.stringify(data), Date.now() + ms); return t; },
     /* where the team is reached */
-    channels: () => q('SELECT * FROM channels WHERE line=? ORDER BY id').all(id).map(view),
+    channels: () => q('SELECT * FROM channels WHERE line=? ORDER BY made_at, rowid').all(id).map(view),
     channel: (key) => view(q('SELECT * FROM channels WHERE id=? AND line=?').get(Number(key), id)),
-    addChannel: ({ kind, name, address, hears = ['person', 'message', 'booking'], ready = true }) => Number(q('INSERT INTO channels(line,kind,name,address,hears,ready,made_at) VALUES(?,?,?,?,?,?,?)').run(id, kind, short(name, 60), JSON.stringify(address), JSON.stringify(hears.filter((h) => HEARS.includes(h))), ready ? 1 : 0, Date.now()).lastInsertRowid),
+    addChannel: ({ kind, name, address, hears = ['person', 'message', 'booking'], ready = true }) => Number(q('INSERT INTO channels(id,line,kind,name,address,hears,ready,made_at) VALUES(?,?,?,?,?,?,?,?)').run(newId(), id, kind, short(name, 60), JSON.stringify(address), JSON.stringify(hears.filter((h) => HEARS.includes(h))), ready ? 1 : 0, Date.now()).lastInsertRowid),
     changeChannel(key, { name, hears, ready, address }) { const c = q('SELECT * FROM channels WHERE id=? AND line=?').get(Number(key), id); if (!c) return false; q('UPDATE channels SET name=?, hears=?, ready=?, address=? WHERE id=?').run(name === undefined ? c.name : short(name, 60) || c.name, Array.isArray(hears) ? JSON.stringify(HEARS.filter((h) => hears.includes(h))) : c.hears, ready === undefined ? c.ready : ready ? 1 : 0, address ? JSON.stringify(address) : c.address, c.id); return true; },
     removeChannel: (key) => q('DELETE FROM channels WHERE id=? AND line=?').run(Number(key), id).changes > 0,
     channelWent(key, trouble) { q(trouble ? 'UPDATE channels SET trouble=?, fails=fails+1 WHERE id=?' : 'UPDATE channels SET trouble=?, fails=0 WHERE id=?').run(trouble || null, key); },
@@ -62,7 +64,7 @@ export const lineAccount = (q, id) => {
 export const storeAccount = (q, line) => ({
   open(token, use) { const r = q('SELECT * FROM links WHERE hash=?').get(hash(token)); if (!r || r.use !== use || r.until < Date.now()) return null; q('DELETE FROM links WHERE hash=?').run(r.hash); return { line: r.line, ...JSON.parse(r.data) }; },
   peek(token) { const r = q('SELECT * FROM links WHERE hash=?').get(hash(token)); return r && r.until > Date.now() ? { line: r.line, use: r.use, ...JSON.parse(r.data) } : null; },
-  byEmail: (email) => q('SELECT p.* FROM people p JOIN lines l ON l.id=p.line WHERE p.email=? ORDER BY p.id DESC LIMIT 20').all(String(email).trim().toLowerCase()),
+  byEmail: (email) => q('SELECT p.* FROM people p JOIN lines l ON l.id=p.line WHERE p.email=? AND p.sure=1 ORDER BY p.made_at DESC LIMIT 20').all(String(email).trim().toLowerCase()),
   byCalendar: (s) => { const r = q('SELECT line FROM calendars WHERE out=?').get(String(s)); return r ? line(r.line) : null; },
   telegram: (chat) => q("SELECT line, id FROM channels WHERE kind='telegram' AND json_extract(address,'$.chat')=?").all(String(chat)),
   attach: (k, person) => q('UPDATE keys SET person=? WHERE hash=?').run(person, hash(k)),

@@ -1,4 +1,5 @@
 // The business's own calendar, both ways: our bookings as a feed their calendar can follow, and their busy times so we never book over them.
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import ICAL from 'ical.js';
 import { go } from './net.mjs';
 const pad = (n) => String(n).padStart(2, '0'), stamp = (d) => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, ''), text = (t) => String(t ?? '').replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
@@ -11,28 +12,35 @@ export function ics(events, name) {
   return [...l, 'END:VCALENDAR', ''].map(fold).join('\r\n');
 }
 export const feed = (line) => { const b = line.business; return ics(line.bookings().map((x) => ({ uid: `booking-${x.id}`, start: instant(x.slot, b.timezone), minutes: b.length, title: x.name, where: b.theirPlace ? x.address : '', about: [x.phone, x.note].filter(Boolean).join('\n') })), `${b.name} bookings`); };
+// Callers type these words, and they go to an address we haven't checked. Anything that could be a link is left out.
+export const bare = (t) => (/:\/\/|[a-z0-9-]\.[a-z]{2,}/i.test(t || '') ? '' : t || '');
 // For the customer: the same booking, seen from their side.
-export const theirs = (line, x) => { const b = line.business; return ics([{ uid: `booking-${x.id}`, start: instant(x.slot, b.timezone), minutes: b.length, title: b.name, where: b.theirPlace ? x.address : b.area, about: x.note }]); };
+export const theirs = (line, x) => { const b = line.business; return ics([{ uid: `booking-${x.id}`, start: instant(x.slot, b.timezone), minutes: b.length, title: b.name, where: b.theirPlace ? bare(x.address) : b.area }]); };
 
-// → [[from, to], …] in the business's own time, for the next `days` days
-export function busy(source, line, days = 16, now = Date.now()) {
-  const root = new ICAL.Component(ICAL.parse(source)), zone = line.business.timezone, end = now + days * 864e5, out = [], groups = new Map(); if (root.name !== 'vcalendar') throw new Error('Not a calendar');
+// → [[from, to], …] in the business's own time, for the next `days` days. A stranger wrote the file, so it only ever runs in the worker below, which is stopped if it takes too long. It is read whole or refused, never half read.
+function busy(source, zone, days = 16, now = Date.now()) {
+  const clock = new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), there = (d) => { const p = Object.fromEntries(clock.formatToParts(d).map((x) => [x.type, x.value])); return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`; };
+  const root = new ICAL.Component(ICAL.parse(source)), end = now + days * 864e5, out = [], groups = new Map(); if (root.name !== 'vcalendar') throw new Error('Not a calendar');
   for (const z of root.getAllSubcomponents('vtimezone')) { const t = new ICAL.Timezone(z); if (!ICAL.TimezoneService.has(t.tzid)) ICAL.TimezoneService.register(t); }
   for (const v of root.getAllSubcomponents('vevent')) { const u = v.getFirstPropertyValue('uid') || String(groups.size), g = groups.get(u) || { main: null, odd: [] }; v.getFirstProperty('recurrence-id') ? g.odd.push(v) : (g.main = v); groups.set(u, g); }
   const free = (v) => /^transparent$/i.test(v.getFirstPropertyValue('transp') || '') || /^cancelled$/i.test(v.getFirstPropertyValue('status') || '');
-  const local = (t, v) => { if (t.isDate) return `${t.year}-${pad(t.month)}-${pad(t.day)} 00:00`; const id = v.getFirstProperty('dtstart')?.getParameter('tzid'), floating = t.zone === ICAL.Timezone.localTimezone || t.zone?.tzid === 'floating'; let at = t.toJSDate(); if (floating) { let z = zone; if (id) try { new Intl.DateTimeFormat('en', { timeZone: id }); z = id; } catch {} at = new Date(instant(`${t.year}-${pad(t.month)}-${pad(t.day)} ${pad(t.hour)}:${pad(t.minute)}`, z)); } return line.local(at); };
-  const add = (from, to, v) => { if (free(v)) return; const f = local(from, v), t = local(to, v); if (t > line.local(new Date(now)) && f < line.local(new Date(end))) out.push([f, t]); };
+  const local = (t, v) => { if (t.isDate) return `${t.year}-${pad(t.month)}-${pad(t.day)} 00:00`; const id = v.getFirstProperty('dtstart')?.getParameter('tzid'), floating = t.zone === ICAL.Timezone.localTimezone || t.zone?.tzid === 'floating'; let at = t.toJSDate(); if (floating) { let z = zone; if (id) try { new Intl.DateTimeFormat('en', { timeZone: id }); z = id; } catch {} at = new Date(instant(`${t.year}-${pad(t.month)}-${pad(t.day)} ${pad(t.hour)}:${pad(t.minute)}`, z)); } return there(at); };
+  const add = (from, to, v) => { if (free(v)) return; const f = local(from, v), t = local(to, v); if (t > there(new Date(now)) && f < there(new Date(end))) out.push([f, t]); };
   for (const { main, odd } of groups.values()) {
     if (!main) { for (const v of odd) { const e = new ICAL.Event(v); add(e.startDate, e.endDate, v); } continue; }
-    const e = new ICAL.Event(main, { exceptions: odd }); if (!e.isRecurring()) { add(e.startDate, e.endDate, main); continue; }
-    const it = e.iterator(); let t, n = 0; while ((t = it.next()) && ++n < 20000) { if (t.toJSDate().getTime() > end + 864e5) break; if (t.toJSDate().getTime() < now - 32 * 864e5) continue; const d = e.getOccurrenceDetails(t); add(d.startDate, d.endDate, d.item.component); }
+    const e = new ICAL.Event(main, { exceptions: odd }); if (!e.isRecurring() || main.getAllProperties('rrule').some((r) => /SECONDLY|MINUTELY|HOURLY/.test(r.getFirstValue()?.freq))) { add(e.startDate, e.endDate, main); continue; }
+    const it = e.iterator(); let t; while (out.length < 20000 && (t = it.next())) { if (t.toJSDate().getTime() > end + 864e5) break; if (t.toJSDate().getTime() < now - 32 * 864e5) continue; const d = e.getOccurrenceDetails(t); add(d.startDate, d.endDate, d.item.component); }
   }
   return out.sort().slice(0, 2000);
 }
+if (!isMainThread && workerData?.calendar) parentPort.postMessage(busy(workerData.calendar, workerData.zone));
+// One calendar is read at a time, away from everyone's calls, and cut off if it takes too long.
+let turn = Promise.resolve(); const READ_MS = Number(process.env.READ_MS || 4000);
+const readApart = (calendar, zone) => (turn = turn.catch(() => {}).then(() => new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: { calendar, zone }, resourceLimits: { maxOldGenerationSizeMb: 128 }, env: {} }), t = setTimeout(() => { no(new Error('too slow')); w.terminate(); }, READ_MS), end = (f) => (x) => { clearTimeout(t); f(x); w.terminate(); }; w.once('message', end(ok)); w.once('error', end(no)); w.once('exit', () => no(new Error('stopped'))); })));
 const last = new Map();                                                       // when each business's calendar was last read
 export async function refresh(line, { old = 3e5, ms = 6000 } = {}) {
   const c = line.calendar(); if (!c.theirs) return null; const was = last.get(line.id); if (was && was.url === c.theirs && Date.now() - was.at < old) return null;
-  try { const r = await go(c.theirs, { ms, max: 5e6, hops: 3 }); if (r.status !== 200) throw new Error(`said ${r.status}`); line.setBusy(busy(r.text, line)); last.set(line.id, { url: c.theirs, at: Date.now() }); if (c.trouble) line.calendarWent(null); return { ok: true }; }
-  catch (e) { const why = 'We can’t read your calendar right now, so new bookings only avoid each other.'; line.calendarWent(why); return { ok: false, why }; }   // the last busy times we read are kept
+  try { const r = await go(c.theirs, { ms, max: 5e6, hops: 3 }); if (r.status !== 200) throw new Error(`said ${r.status}`); line.setBusy(await readApart(r.text, line.business.timezone)); last.set(line.id, { url: c.theirs, at: Date.now() }); if (c.trouble) line.calendarWent(null); return { ok: true }; }
+  catch (e) { if (e.message === 'too slow') last.set(line.id, { url: c.theirs, at: Date.now() + 36e5 }); const why = 'We can’t read your calendar right now, so new bookings only avoid each other.'; line.calendarWent(why); return { ok: false, why }; }   // the last busy times we read are kept
 }
 export const forget = (id) => last.delete(id);
