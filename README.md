@@ -88,7 +88,7 @@ A prompt is a request. These are rules, and each one has a check in `tests/rules
 
 ## How it's checked
 
-- `npm test` runs 97 checks with a stand-in for the voice, so it needs no key and costs nothing. **Every update runs all of them on the Sprite itself. If one fails, the copy that's running stays.** `tools/unpack.sh`
+- `npm test` runs 98 checks with a stand-in for the voice, so it needs no key and costs nothing. **Every update runs all of them on the Sprite itself. If one fails, the copy that's running stays.** `tools/unpack.sh`
 - `node tests/live.mjs https://offhook-cangt.sprites.app` goes through the real site with the real voice: a business sets up a line, a customer rings and asks a price, asks for a person, the team types an answer, the caller hears it, it hangs up, and everything is deleted.
 - `node --env-file=.env tests/live-voice.mjs https://offhook-cangt.sprites.app` speaks to the real site out loud and times the silence before each answer: 1.6 to 3.2 seconds, with two calls at once on a slow connection (30 December). The microphone is sent at 96 kbit/s, and a voice that falls behind catches up in the pauses.
 - `npm run typed` is 17 written calls with the real voice. `npm run practice` is 8 spoken ones, one AI ringing another.
@@ -122,7 +122,7 @@ To put it on a Sprite: `tools/online.sh` makes one with a spend limit and puts t
 |---|---|
 | Test the live product | `curl https://offhook-cangt.sprites.app/api/try` explains itself. One POST runs one whole call and returns every word, what it did and what was booked. No key. |
 | Facts, limits, what's missing | `https://offhook-cangt.sprites.app/llms.txt` |
-| Check the code | `npm test`: 97 checks, no key and no cost. The voice is a stand-in. |
+| Check the code | `npm test`: 98 checks, no key and no cost. The voice is a stand-in. |
 | Check it with the real voice | `npm run typed` (17 written calls) and `npm run practice` (8 spoken calls, one AI ringing another). Both need the key and use a few minutes of credit. |
 | The call itself | `server/call.mjs`: prompt, tools and rules |
 | Reaching the team | `server/reach.mjs` (one entry per app), `server/team.mjs` (who hears what) |

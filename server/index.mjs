@@ -1,4 +1,4 @@
-import http from 'node:http'; import { person } from './net.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { gzipSync } from 'node:zlib'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
+import http from 'node:http'; import { person, wide } from './net.mjs'; import { counter } from './count.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { gzipSync } from 'node:zlib'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { openStore } from './store.mjs';
 import { Call, Setup } from './call.mjs';
@@ -15,8 +15,7 @@ const calls = new Map(), day = () => new Date().setHours(0, 0, 0, 0), running = 
 const room = (pool = 'free') => { const now = [...calls.values()].filter((c) => c.pool === pool).length; return pool === 'paid' ? now < PAID_AT_ONCE : now < MAX_AT_ONCE && store.spent(pool) + running((c) => c.pool === pool) < DAY_MINUTES; };
 store.tidy(); setInterval(() => store.tidy(), 36e5).unref();
 
-const hits = new Map(); setInterval(() => { const t = Date.now(); for (const [k, h] of hits) if (h.until < t) hits.delete(k); }, 6e4).unref();
-function allow(key, max, ms) { const t = Date.now(), h = hits.get(key); if (!h || h.until < t) { hits.set(key, { n: 1, until: t + ms }); return true; } return ++h.n <= max; }
+const { allow, all: allowAll, sweep } = counter(); setInterval(sweep, 6e4).unref();
 const ip = (q) => person((process.env.TRUST_PROXY === '1' && q.headers['fly-client-ip']) || q.socket.remoteAddress);
 const ours = (q) => { const h = q.headers.host || ''; return LOCAL ? h === `127.0.0.1:${PORT}` || h === `localhost:${PORT}` : h === new URL(SITE).host; };
 const sameSite = (q) => { const o = q.headers.origin; if (!o) return q.method === 'GET' || !q.headers.cookie; try { return new URL(o).host === q.headers.host; } catch { return false; } };
@@ -26,9 +25,10 @@ const mine = (q) => keysOf(q).map((k) => ({ key: k, ...store.session(k) })).filt
 function office(q, u) { const all = mine(q), want = u.searchParams.get('line'), x = want ? all.find((s) => s.line === want) : all.at(-1), l = x && store.line(x.line); if (l) return { l, who: x, all }; const h = OWNER_HERE && want && store.line(want); return h ? { l: h, who: { line: want, role: 'owner' }, all } : null; }
 const giveKey = (q, line, person) => setKeys([...mine(q).filter((x) => x.line !== line).map((x) => x.key), store.key(line, 'browser', person)]);
 // Every email to an address nobody has proved goes through here, bookings too: so many a day to one address, from one business, and from all of us.
-const stranger = (id, to, more = () => true) => allow(`mail-to:${String(to).trim().toLowerCase()}`, 4, 864e5) && more() && allow(`mail-line:${id}`, 150, 864e5) && allow('mail-all', 1000, 864e5);
+// The last count is shared, so it is kept apart three ways: businesses that pay, other businesses' bookings, and other businesses' own emails. Free lines can't use up what a paying one needs.
+const stranger = (l, to, more = []) => allowAll([...more, [`mail-line:${l.id}`, 150], [`mail-all:${l.plan().paid ? 'paid' : more.length ? 'asks' : 'bookings'}`, 1000], [`mail-to:${String(to).trim().toLowerCase()}`, 4]], 864e5);
 const { confirm, desks, desk, pick, look, act, tell, send: sendTo, summaries, telegram, bot } = makeTeam({ store, SITE, calls, allow, stranger }); if (process.env.TELEGRAM_TOKEN) telegram();
-const mayMail = (l, q, to) => mailOn() && stranger(l.id, to, () => allow(`mail-asks:${l.id}`, 40, 864e5) && allow(`mail-ip:${ip(q)}`, 80, 864e5));
+const mayMail = (l, q, to) => mailOn() && stranger(l, to, [[`mail-asks:${l.id}`, 40], [`mail-ip:${ip(q)}`, 80]]);
 const refreshAll = () => { for (const id of new Set([...desks].map((d) => d.line))) refresh(store.line(id)); };
 
 /* ---------- pages ---------- */
@@ -60,10 +60,10 @@ async function api(q, r, u) {
     const x = store.line('offhook').book({ slot: b.slot, name: b.name, phone: who, note: [b.company, b.about].filter(Boolean).join('. ') }); if (x.ok) { tell(store.line('offhook'), { event: 'booking', title: `Session booked: ${x.day}, ${x.time}`, text: [b.name, b.company, who, b.about].filter(Boolean).join('\n').slice(0, 900), booking: x.id }); confirm(store.line('offhook'), x.id); } return x.ok ? send(r, 201, { ok: true, emailed: mailOn() && isEmail(who) }) : send(r, 409, { error: /not free/.test(x.why) ? 'Someone just took that time. Pick another.' : 'Add your name.', field: /not free/.test(x.why) ? 'slot' : 'name' });
   }
   if (key === 'POST lines') {
-    const b = await body(); if (!allow(`make:${ip(q)}`, 5, 864e5) || store.linesSince(day()) > n('LINES_A_DAY', 200)) return send(r, 429, { error: 'That’s all the new lines for today. Try again tomorrow.' });
+    const b = await body(); if (!allowAll([[`make:${ip(q)}`, 5], [`make:${wide(ip(q))}`, 20]], 864e5) || store.linesSince(day()) > n('LINES_A_DAY', 200)) return send(r, 429, { error: 'That’s all the new lines for today. Try again tomorrow.' });
     const c = store.create(b); if (c.wrong.length) return send(r, 400, { error: c.wrong.join('. ') }); const l = store.line(c.id), email = isEmail(b.email) ? b.email.trim() : null, person = l.addPerson({ role: 'owner', email }), code = b.code ? l.redeem(b.code) : null;
-    if (email && mayMail(l, q, email)) { const id = l.addChannel({ kind: 'email', name: email, address: { email, stop: secret(18) }, ready: false }); mail(email, { title: 'Confirm your email for Offhook', text: 'Someone set up a line with this address. If that was you, open this link: calls, bookings and messages then reach you here, and you can open your office on any device. If it wasn’t, ignore this.', button: { text: 'Confirm my email', url: `${SITE}/in/${l.link('email', 7 * 864e5, { channel: id, person, to: email })}` } }); }
-    return send(r, 201, { id: c.id, code, minutes: Math.round(l.plan().left), emailed: !!(email && mailOn()) }, { 'set-cookie': giveKey(q, c.id, person) });
+    const emailed = !!email && mayMail(l, q, email); if (emailed) { const id = l.addChannel({ kind: 'email', name: email, address: { email, stop: secret(18) }, ready: false }); mail(email, { title: 'Confirm your email for Offhook', text: 'Someone set up a line with this address. If that was you, open this link: calls, bookings and messages then reach you here, and you can open your office on any device. If it wasn’t, ignore this.', button: { text: 'Confirm my email', url: `${SITE}/in/${l.link('email', 7 * 864e5, { channel: id, person, to: email })}` } }); }
+    return send(r, 201, { id: c.id, code, minutes: Math.round(l.plan().left), emailed }, { 'set-cookie': giveKey(q, c.id, person) });
   }
   if (p === 'try' && (q.method === 'POST' || q.method === 'GET')) {
     const b = q.method === 'POST' ? await body() : { line: u.searchParams.get('line'), say: u.searchParams.getAll('say'), team: u.searchParams.get('team') }; if (q.method === 'GET' && !b.say.length) return send(r, 200, HOW);

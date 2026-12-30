@@ -62,6 +62,12 @@ check('saying which business you’re from doesn’t make you a salesperson', (a
   const b = await ring([[20, 'caller', 'I’m with Harbor Partners.'], [50, 'take_message', sales], [100, 'take_message', sales]], { wait: 250 }); assert.match(said(b)[0], /^Not saved/); assert.equal(b.line.messages()[0].kind, 'sales', 'the second time it’s sure');
   const c = await ring([[20, 'caller', 'We have a great business loan offer for you.'], [50, 'take_message', sales]], { wait: 200 }); assert.equal(c.line.messages()[0].kind, 'sales', 'a real one is filed at once');
 })());
+check('being over one limit uses up none of the others', (async () => {
+  const { counter } = await import('../server/count.mjs'), { person, wide } = await import('../server/net.mjs'); let t = 0; const c = counter(() => t), send = (from) => c.all([[`from:${from}`, 2], ['to:ana', 4], ['everyone', 5]], 1000);
+  assert.deepEqual([send('x'), send('x'), send('x'), send('x'), send('x')], [true, true, false, false, false]); assert.ok(send('y') && send('y'), 'the refused tries left room for other people'); assert.equal(send('z'), false, 'four a day to one address'); assert.ok(c.all([['from:z', 2], ['everyone', 5]], 1000), 'and that refusal cost nothing');
+  t = 2000; assert.ok(send('x'), 'it starts again the next day'); assert.deepEqual([c.allow('a', 1, 10), c.allow('a', 1, 10)], [true, false]);
+  assert.equal(wide(person('2001:470:1:2::9')), wide(person('2001:470:1:ffff::1'))); assert.notEqual(wide(person('2001:470:1:2::9')), wide(person('2001:470:2:2::9'))); assert.notEqual(wide(person('198.51.7.1')), wide(person('198.51.7.2')));
+})());
 check('a call where nobody speaks says so', ring([], { wait: 200 }).then((r) => assert.equal(r.line.calls()[0].outcome, 'silent')));
 check('the calendar answers for a time the caller names', (async () => { const line = openStore(':memory:').line('marrowby'), t = slot(line, 12), [date, time] = t.slot.split(' '); const r = await ring([[50, 'check_times', { date, time }], [80, 'check_times', { date, time: '03:00' }]], { wait: 300, line }); const a = r.sent.filter((m) => m.type === 'FunctionCallResponse').map((m) => JSON.parse(m.content)); assert.equal(a[0].free, true); assert.equal(a[0].slot, t.slot); assert.equal(a[1].free, false); assert.equal(a[1].nearest_free.length, 3); })());
 check('broken tool arguments don’t end the call', ring([[50, 'book', '{oops'], [100, 'us', 'Sorry, say that again?']], { wait: 400 }).then((r) => assert(r.open)));

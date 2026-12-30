@@ -30,3 +30,5 @@ export function person(address) {
   if (n.slice(0, 5).every((x) => !x) && n[5] === 0xffff) return [n[6] >> 8, n[6] & 255, n[7] >> 8, n[7] & 255].join('.');      // an ordinary address, written the new way
   return `${all.slice(0, 4).join(':')}::/64`;
 }
+// Some providers hand out a bigger block, so making new lines is also counted for the block 65,536 of those homes would share.
+export const wide = (person) => (person.endsWith('::/64') ? `${person.split(':').slice(0, 3).join(':')}::/48` : `${person} `);
