@@ -34,7 +34,7 @@ export function makeTeam({ store, SITE, calls, allow }) {
   // The customer's own copy, when they gave an email.
   function confirm(line, id) {
     const x = id && line.booking(id), to = x && String(x.phone || '').trim(); if (!to || !isEmail(to) || !mailOn() || !allow(`customer:${to.toLowerCase()}`, 4, 864e5)) return; const b = line.business, name = bare(b.name) || 'us', when = new Intl.DateTimeFormat('en-US', { timeZone: b.timezone, weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(instant(x.slot, b.timezone)));
-    mail(to, { title: `You’re booked with ${name}`, text: [when, b.theirPlace ? bare(x.address) : b.area].filter(Boolean).join('\n'), button: { text: 'Change it', url: `${SITE}/line/${line.id}` }, foot: `Ring ${name} any time to move or cancel it.`, files: [{ name: 'booking.ics', type: 'text/calendar', text: theirs(line, x) }], id: `customer-${line.id}-${id}-${x.slot.replace(/\D/g, '')}` });
+    mail(to, { title: `You’re booked with ${name}`, text: [when, bare(b.theirPlace ? x.address : b.area)].filter(Boolean).join('\n'), button: { text: 'Change it', url: `${SITE}/line/${line.id}` }, foot: `Ring ${name} any time to move or cancel it.`, files: [{ name: 'booking.ics', type: 'text/calendar', text: theirs(line, x) }], id: `customer-${line.id}-${id}-${x.slot.replace(/\D/g, '')}` });
   }
 
   const desk = {

@@ -13,9 +13,9 @@ export function ics(events, name) {
 }
 export const feed = (line) => { const b = line.business; return ics(line.bookings().map((x) => ({ uid: `booking-${x.id}`, start: instant(x.slot, b.timezone), minutes: b.length, title: x.name, where: b.theirPlace ? x.address : '', about: [x.phone, x.note].filter(Boolean).join('\n') })), `${b.name} bookings`); };
 // Callers type these words, and they go to an address we haven't checked. Anything that could be a link is left out.
-export const bare = (t) => (/:\/\/|[a-z0-9-]\.[a-z]{2,}/i.test(t || '') ? '' : t || '');
+export const bare = (t) => { const s = String(t ?? '').normalize('NFKC').replace(/\p{Cf}/gu, ''); return /:\/\/|[\p{L}\p{N}-][.\u3002]\p{L}{2,}|\d{1,3}(?:\.\d{1,3}){3}/u.test(s) ? '' : s; };
 // For the customer: the same booking, seen from their side.
-export const theirs = (line, x) => { const b = line.business; return ics([{ uid: `booking-${x.id}`, start: instant(x.slot, b.timezone), minutes: b.length, title: b.name, where: b.theirPlace ? bare(x.address) : b.area }]); };
+export const theirs = (line, x) => { const b = line.business; return ics([{ uid: `booking-${x.id}`, start: instant(x.slot, b.timezone), minutes: b.length, title: bare(b.name) || 'Your booking', where: bare(b.theirPlace ? x.address : b.area) }]); };
 
 // → [[from, to], …] in the business's own time, for the next `days` days. A stranger wrote the file, so it only ever runs in the worker below, which is stopped if it takes too long. It is read whole or refused, never half read.
 function busy(source, zone, days = 16, now = Date.now()) {
@@ -35,12 +35,12 @@ function busy(source, zone, days = 16, now = Date.now()) {
 }
 if (!isMainThread && workerData?.calendar) parentPort.postMessage(busy(workerData.calendar, workerData.zone));
 // One calendar is read at a time, away from everyone's calls, and cut off if it takes too long.
-let turn = Promise.resolve(); const READ_MS = Number(process.env.READ_MS || 4000);
-const readApart = (calendar, zone) => (turn = turn.catch(() => {}).then(() => new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: { calendar, zone }, resourceLimits: { maxOldGenerationSizeMb: 128 }, env: {} }), t = setTimeout(() => { no(new Error('too slow')); w.terminate(); }, READ_MS), end = (f) => (x) => { clearTimeout(t); f(x); w.terminate(); }; w.once('message', end(ok)); w.once('error', end(no)); w.once('exit', () => no(new Error('stopped'))); })));
+let turn = Promise.resolve(), queue = 0; const slow = new Map(), READ_MS = Number(process.env.READ_MS || 4000);
+const readApart = (calendar, zone) => { if (queue >= 8) return Promise.reject(new Error('busy')); queue++; return (turn = turn.catch(() => {}).then(() => new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: { calendar, zone }, resourceLimits: { maxOldGenerationSizeMb: 128 }, env: {} }), t = setTimeout(() => { no(new Error('too slow')); w.terminate(); }, READ_MS), end = (f) => (x) => { clearTimeout(t); f(x); w.terminate(); }; w.once('message', end(ok)); w.once('error', end(no)); w.once('exit', () => no(new Error('stopped'))); })).finally(() => queue--)); };
 const last = new Map();                                                       // when each business's calendar was last read
 export async function refresh(line, { old = 3e5, ms = 6000 } = {}) {
-  const c = line.calendar(); if (!c.theirs) return null; const was = last.get(line.id); if (was && was.url === c.theirs && Date.now() - was.at < old) return null;
+  const c = line.calendar(); if (!c.theirs || Date.now() < slow.get(c.theirs)) return null; const was = last.get(line.id); if (was && was.url === c.theirs && Date.now() - was.at < old) return null;
   try { const r = await go(c.theirs, { ms, max: 5e6, hops: 3 }); if (r.status !== 200) throw new Error(`said ${r.status}`); line.setBusy(await readApart(r.text, line.business.timezone)); last.set(line.id, { url: c.theirs, at: Date.now() }); if (c.trouble) line.calendarWent(null); return { ok: true }; }
-  catch (e) { if (e.message === 'too slow') last.set(line.id, { url: c.theirs, at: Date.now() + 36e5 }); const why = 'We can’t read your calendar right now, so new bookings only avoid each other.'; line.calendarWent(why); return { ok: false, why }; }   // the last busy times we read are kept
+  catch (e) { if (e.message === 'too slow') { slow.set(c.theirs, Date.now() + 36e5); if (slow.size > 500) slow.delete(slow.keys().next().value); } const why = 'We can’t read your calendar right now, so new bookings only avoid each other.'; line.calendarWent(why); return { ok: false, why }; }   // the last busy times we read are kept
 }
 export const forget = (id) => last.delete(id);
