@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Book a session | Offhook</title>
+<meta name="description" content="A free 30-minute video call. We set your line up with you and ring it together.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/offhook.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<!--bar-->
+<main class="page">
+  <header class="title"><h1 id="h" tabindex="-1">Book a session.</h1><p class="lead" id="lead">A free 30-minute video call. Bring your prices and your hours, and leave with a line that answers.</p></header>
+  <div class="two" id="making">
+    <aside class="card yellow"><h2>What we’ll do</h2><ol class="plan"><li><b>Write down what callers ask</b>Your prices, your rules, and what you don’t do.</li><li><b>Ring it together</b>You play your most difficult customer.</li><li><b>Fix what it gets wrong</b>Then ring it again, until it answers the way you would.</li></ol></aside>
+    <form class="form" id="form" novalidate>
+      <div class="field"><span class="label" id="dl">Day</span><div class="dayrow" id="days" role="group" aria-labelledby="dl"></div></div>
+      <div class="field"><span class="label" id="tl">Time</span><div class="times" id="times" role="group" aria-labelledby="tl"></div><p class="note" id="zone"></p></div>
+      <div class="field"><label for="who">Your name</label><input id="who" autocomplete="name" maxlength="80"></div>
+      <div class="field"><label for="company">Company</label><input id="company" autocomplete="organization" maxlength="80"></div>
+      <div class="field"><label for="contact">Email or phone number</label><input id="contact" autocomplete="email" maxlength="80" aria-describedby="cn"><p class="note" id="cn">We only use it to send you the video link.</p></div>
+      <div class="field"><label for="about">What do people call you about? <span class="note">You can skip this</span></label><textarea id="about" maxlength="180" rows="2"></textarea></div>
+      <p class="error" id="error" role="alert"></p>
+      <div class="pair"><button class="btn" id="save">Book it</button><a class="textlink" href="/line/offhook">Or ring us and book by talking</a></div>
+    </form>
+  </div>
+  <div id="done" class="empty" hidden><h2 id="when"></h2><p class="lead" id="sent"></p><div class="pair"><a class="btn" href="/setup">Start setting it up now</a><a class="btn plain" href="/">Back to the front page</a></div></div>
+</main>
+<!--foot-->
+<script type="module" src="/book.js"></script>
+</body>
+</html>

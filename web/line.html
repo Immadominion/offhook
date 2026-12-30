@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Ring {name}</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta property="og:type" content="website"><meta property="og:url" content="{address}"><meta property="og:title" content="Ring {name}"><meta property="og:description" content="{about}">
+<link rel="icon" href="/offhook.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/app.css">
+</head>
+<body class="linepage">
+<main>
+  <section class="who"><h1 id="name">{name}</h1><p class="lead" id="about">{about}</p><p class="state" id="state" role="status"></p><ol class="talklog" id="log" aria-live="polite" tabindex="0" aria-label="What has been said" hidden></ol>
+    <div class="yourteam" id="yourteam" hidden><h3>Now you’re the team.</h3><p data-note></p><p>Write back, and the caller hears it.</p><form class="copy"><input maxlength="300" autocomplete="off" aria-label="Write back, and the caller hears it" placeholder="Write back"><button class="btn small">Send</button></form><button class="link" type="button" data-later>Promise a call instead</button></div>
+    <form class="copy" id="write" hidden><input id="say" maxlength="400" autocomplete="off" aria-label="Type instead of talking" placeholder="Type here"><button class="btn small">Send</button></form>
+    <a class="btn small plain" id="cal" download="booking.ics" hidden>Add it to your calendar</a>
+    <div class="pair"><button class="btn" id="ring">Ring</button><button class="btn end" id="stop" hidden>Hang up</button><button class="btn plain" id="type">Type instead</button></div><p class="note" id="note">An automated assistant picks up. Ask for a person at any time.</p>
+    <form class="form leave" id="leave" novalidate hidden><div class="field"><label for="ltext">Leave a message</label><textarea id="ltext" rows="3" maxlength="600"></textarea></div><div class="field"><label for="lname">Your name</label><input id="lname" autocomplete="name" maxlength="80"></div><div class="field"><label for="lcontact">Email or phone number</label><input id="lcontact" autocomplete="email" maxlength="80"></div><p class="error" id="lerror" role="alert"></p><div class="pair"><button class="btn">Send it</button></div></form></section>
+  <img src="/phone-yellow.webp" alt="" width="720" height="720">
+</main>
+<footer><span id="kept">The words of your call are kept for 30 days.</span><span><a href="/privacy">Privacy</a>&ensp;<a href="/">Answered by Offhook</a></span></footer>
+<script type="module" src="/customer.js"></script>
+</body>
+</html>

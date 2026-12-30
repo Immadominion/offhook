@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Sign in | Offhook</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/offhook.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<!--bar-->
+<main class="page lost">
+  <h1 id="h" tabindex="-1">Open your office.</h1>
+  <p class="lead" id="p">Type the email you set up with. We send you a link that signs you in, so there’s no password to remember.</p>
+  <form id="f" class="form signin" novalidate><div class="field"><label for="email">Your email</label><input id="email" type="email" autocomplete="email" inputmode="email"></div><p class="error" id="error" role="alert"></p><div class="pair"><button class="btn">Send me the link</button><a class="textlink" href="/setup">I don’t have a line yet</a></div></form>
+</main>
+<!--foot-->
+<script type="module" src="/signin.js"></script>
+</body>
+</html>

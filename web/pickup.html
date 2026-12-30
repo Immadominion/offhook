@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>A caller needs you | Offhook</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/offhook.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/app.css">
+</head>
+<body class="pick">
+<main>
+  <section class="who"><p class="biz" id="biz"></p><h1 id="who" tabindex="-1">One moment</h1><p class="lead" id="note"></p><p class="state" id="state" role="status"></p>
+    <div class="pair" id="acts" hidden><button class="btn big" id="answer">Pick up</button><button class="btn big plain" id="later">I’ll call back</button></div>
+    <button class="btn big" id="hang" hidden>Hang up</button>
+    <form id="write" hidden><label for="say" class="label">Or write back, and the caller hears it</label><div class="copy"><input id="say" maxlength="400" autocomplete="off" placeholder="Give me ten minutes, I’m on a roof."><button class="btn small">Send</button></div></form>
+    <a class="btn plain" id="office" href="/office" hidden>Open the office</a>
+  </section>
+  <section class="said"><h2>What’s been said</h2><ol class="talklog" id="log" aria-live="polite" tabindex="0" aria-label="What has been said"></ol></section>
+</main>
+<script type="module" src="/pickup.js"></script>
+</body>
+</html>

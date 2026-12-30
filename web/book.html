@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Book a session | Offhook</title>
+<meta name="description" content="A free 30-minute video call. We set your line up with you and ring it together.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/offhook.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="/" aria-label="Offhook, home"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 11c0-3 2-5 5-5h16c3 0 5 2 5 5v6c0 1.700-1 2.500-2.500 2.500h-4C24.900 19.500 24 18.600 24 17v-2h-8v2c0 1.600-.9 2.500-2.500 2.500h-4C8 19.500 7 18.700 7 17zM12 25h16l6 9H6z" fill="currentColor"/></svg>Offhook</a>
+  <nav aria-label="Main"><a href="/#calls">How it works</a><a href="/setup">Set up a line</a><a href="/#price">Price</a><a href="/docs">Docs</a><a href="/office">Office</a></nav>
+  <div class="pair"><a class="btn small plain" href="/book" aria-current="page">Book a session</a><a class="btn small" href="/?try">Try it out</a><details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 8h18M3 16h18" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></summary><nav aria-label="Menu"><a href="/#calls">How it works</a><a href="/setup">Set up a line</a><a href="/#price">Price</a><a href="/docs">Docs</a><a href="/office">Office</a><a href="/book">Book a session</a></nav></details></div>
+</header>
+<main class="page">
+  <header class="title"><h1 id="h" tabindex="-1">Book a session.</h1><p class="lead" id="lead">A free 30-minute video call. Bring your prices and your hours, and leave with a line that answers.</p></header>
+  <div class="two" id="making">
+    <aside class="card yellow"><h2>What we’ll do</h2><ol class="plan"><li><b>Write down what callers ask</b>Your prices, your rules, and what you don’t do.</li><li><b>Ring it together</b>You play your most difficult customer.</li><li><b>Fix what it gets wrong</b>Then ring it again, until it answers the way you would.</li></ol></aside>
+    <form class="form" id="form" novalidate>
+      <div class="field"><span class="label" id="dl">Day</span><div class="dayrow" id="days" role="group" aria-labelledby="dl"></div></div>
+      <div class="field"><span class="label" id="tl">Time</span><div class="times" id="times" role="group" aria-labelledby="tl"></div><p class="note" id="zone"></p></div>
+      <div class="field"><label for="who">Your name</label><input id="who" autocomplete="name" maxlength="80"></div>
+      <div class="field"><label for="company">Company</label><input id="company" autocomplete="organization" maxlength="80"></div>
+      <div class="field"><label for="contact">Email or phone number</label><input id="contact" autocomplete="email" maxlength="80" aria-describedby="cn"><p class="note" id="cn">We only use it to send you the video link.</p></div>
+      <div class="field"><label for="about">What do people call you about? <span class="note">You can skip this</span></label><textarea id="about" maxlength="180" rows="2"></textarea></div>
+      <p class="error" id="error" role="alert"></p>
+      <div class="pair"><button class="btn" id="save">Book it</button><a class="textlink" href="/line/offhook">Or ring us and book by talking</a></div>
+    </form>
+  </div>
+  <div id="done" class="empty" hidden><h2 id="when"></h2><p class="lead" id="sent"></p><div class="pair"><a class="btn" href="/setup">Start setting it up now</a><a class="btn plain" href="/">Back to the front page</a></div></div>
+</main>
+<footer class="foot">
+  <a class="mark" href="/"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 11c0-3 2-5 5-5h16c3 0 5 2 5 5v6c0 1.700-1 2.500-2.500 2.500h-4C24.900 19.500 24 18.600 24 17v-2h-8v2c0 1.600-.9 2.500-2.500 2.500h-4C8 19.500 7 18.700 7 17zM12 25h16l6 9H6z" fill="currentColor"/></svg>Offhook</a>
+  <div><h2>Product</h2><ul><li><a href="/#calls">How it works</a></li><li><a href="/setup">Set up a line</a></li><li><a href="/#price">Price</a></li><li><a href="/office">Office</a></li><li><a href="/signin">Sign in</a></li></ul></div>
+  <div><h2>Docs</h2><ul><li><a href="/docs">Start here</a></li><li><a href="/docs#apps">Connect your team’s apps</a></li><li><a href="/docs#try">Test it from code</a></li><li><a href="/docs#assistant">Connect an assistant</a></li></ul></div>
+  <div><h2>Talk to us</h2><ul><li><a href="/book">Book a session</a></li><li><a href="/line/offhook">Ring our front desk</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li></ul></div>
+  <p class="last-line">Tidewell Plumbing, Marrowby Hair, Casa Oriel and Kestrel Lane Motors are companies we made up so you can hear it work.</p>
+</footer>
+<script type="module" src="/book.js"></script>
+</body>
+</html>

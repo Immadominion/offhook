@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Offhook: an automated call center for your business</title>
+<meta name="description" content="When customers call, it picks up, answers their questions, books the visit, and rings your team when someone needs a person. Day and night.">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="{site}/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Offhook for AI assistants">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Offhook", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "url": "{site}/", "description": "An automated call center for a business. It picks up when customers call, answers their questions, books the visit, and rings the team when someone needs a person.", "offers": [{"@type": "Offer", "name": "First 30 minutes", "price": "0", "priceCurrency": "USD"}, {"@type": "Offer", "name": "300 minutes a month", "price": "99", "priceCurrency": "USD"}]}</script>
+<meta property="og:type" content="website"><meta property="og:url" content="{site}/"><meta property="og:title" content="An automated call center for your business"><meta property="og:description" content="When customers call, it picks up, answers their questions and books the visit. If someone needs a person, it rings your team."><meta property="og:image" content="{site}/card.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Rows of cartoon phones, some of them ringing"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/offhook.svg" type="image/svg+xml">
+<link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/live.js"><link rel="modulepreload" href="/talk.js"><link rel="modulepreload" href="/line.js">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/landing.css">
+</head>
+<body data-scene="top">
+<canvas id="room" aria-hidden="true"></canvas>
+<canvas id="flight" aria-hidden="true"></canvas>
+<!--bar-->
+
+<main>
+  <section id="top" class="top">
+    <h1><span class="clear">An automated</span> <span class="clear">call center for</span> <span class="clear">your business.</span></h1>
+    <div class="pitch clear">
+      <p class="lead">When customers call, it picks up, answers their questions and books the visit. If someone needs a person, it rings your team. Day and night.</p>
+      <div class="pair"><a class="btn" href="/line/tidewell" data-call="tidewell" data-name="Tidewell Plumbing">Try it out</a><a class="btn plain" href="/book">Book a session</a></div>
+      <p class="note">You’ll be talking to Tidewell Plumbing, a company we made up.</p>
+    </div>
+  </section>
+
+  <section id="missed" class="missed" aria-label="What missed calls cost">
+    <div class="hold">
+      <div class="say">
+        <p class="fact clear" data-fact="0">Out of 100 companies with 10 to 49 staff, 91 miss a customer’s call in a typical week.</p>
+        <p class="fact clear" data-fact="1">79 of the 100 have already lost a customer that way.</p>
+        <p class="note source"><a href="https://upfirst.ai/blog/state-of-voice-ai-2026" rel="noopener">Upfirst survey</a> of 262 US business owners and managers, August 2026. Upfirst sells call answering.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="calls" class="calls" aria-label="What happens on a call">
+    <div class="hold">
+      <div class="steps">
+        <article class="step clear"><h2>It picks up.</h2><p>Several customers can call at once, and each of them gets an answer.</p></article>
+        <article class="step clear"><h2>It does the work.</h2><p>Visits are booked, moved or cancelled before the customer hangs up.</p></article>
+        <article class="step clear"><h2>It brings you in.</h2><p>When a call needs a person, your phone rings with a note: who is calling and what they need.</p></article>
+        <article class="step clear"><h2>It remembers.</h2><p>When customers call again, it greets them by name and knows about their visit.</p></article>
+        <article class="step clear"><h2>It takes a message from salespeople.</h2><p>Read it when you want to.</p></article>
+      </div>
+      <p class="bubble" id="bubble" aria-hidden="true"></p>
+      <div class="slot" id="slot" aria-hidden="true"><div class="ticket"></div></div>
+      <div class="slot" id="slot2" aria-hidden="true"><div class="ticket"></div></div>
+    </div>
+  </section>
+
+  <section id="night" class="night">
+    <div class="clear"><h2>Ten past three<br>in the morning.</h2></div>
+    <p class="lead clear">A pipe bursts, a customer calls, and the visit is booked before you wake up.</p>
+  </section>
+
+  <div id="more" class="more">
+    <section class="part split" id="set-up">
+      <div class="copy"><h2>Set it up by talking to it.</h2><p class="lead">It asks what you’d tell a new receptionist, and fills in the form while you answer. You can type it too.</p><a class="btn" href="/setup">Set up a line</a></div>
+      <div class="show pink" aria-hidden="true"><div class="window duo" id="demo-setup">
+        <ol class="talklog"><li class="us">What do callers ask about most?</li><li class="caller">Mostly the price. It’s 89 dollars to come out, and that comes off the bill.</li><li class="us">Got it. Anything you don’t do?</li><li class="caller">Yeah, no gas lines.</li></ol>
+        <dl class="sheet"><div><dt>Name</dt><dd>Tidewell Plumbing</dd></div><div><dt>Where</dt><dd>Norfolk, Virginia Beach and Chesapeake</dd></div><div class="new"><dt>What callers ask about</dt><dd>A visit costs 89 dollars, and that comes off the bill.</dd></div><div class="new two"><dt>What you don’t do</dt><dd>No gas line work.</dd></div></dl>
+      </div></div>
+    </section>
+
+    <section class="part" id="ring">
+      <div class="head"><h2>Ring a few companies.</h2><p class="lead">We made these four up. Each has its own prices, hours and calendar, and answers the way yours would.</p></div>
+      <div class="tiles">
+      <!--tiles-->
+      </div>
+    </section>
+
+    <section class="part split flip" id="your-office">
+      <div class="copy"><h2>Read every word.</h2><p class="lead">Your office shows each call, what was said and what got done. If it didn’t know something, write one sentence and it knows from the next call on.</p><a class="btn plain" href="/office">Open the office</a></div>
+      <div class="show blue" aria-hidden="true"><div class="window desk" id="demo-office">
+        <ul class="calls-list"><li class="on"><b>Mark Ellis</b><span>Visit booked</span><time>9:41</time></li><li><b>Rita Gomez</b><span>Talked to a person</span><time>9:12</time></li><li><b>Brad, Apex Funding</b><span>Sales message</span><time>8:55</time></li><li><b>Nora Pike</b><span>Visit moved</span><time>3:10</time></li></ul>
+        <div><ol class="talklog"><li class="caller">Do you take cards?</li><li class="us">Yes, card or cash after the job.</li><li class="did">Visit booked<small>Tomorrow, 8 in the morning. 14 Grove Street, Norfolk.</small></li></ol><p class="teach"><span>It should have known:</span> We don’t charge extra on Saturdays.</p></div>
+      </div></div>
+    </section>
+
+    <section class="part split" id="your-team">
+      <div class="copy"><h2>Your team picks up from the app they’re already in.</h2><p class="lead">When a caller needs a person, everyone gets a message with a note. One tap and you’re talking to them. Can’t talk? Write back, and the caller hears it.</p><p>Slack, Microsoft Teams, <!--if:telegram-->Telegram, <!--/telegram-->Discord, Google Chat, Mattermost, Rocket.Chat, <!--if:email-->email, <!--/email-->or your own system.</p><a class="btn plain" href="/docs#apps">See how to connect yours</a></div>
+      <div class="show red" aria-hidden="true"><div class="window note-in">
+        <div class="post"><p class="from"><b>Offhook</b><time>9:12</time></p><p class="head2">Rita Gomez needs a person</p><p>We fixed her sink on Monday and it’s leaking again. She’d like the manager.<br>They’re on the line now.</p><span class="btn small">Pick up</span></div>
+        <div class="post"><p class="from"><b>Dana</b><time>9:12</time></p><p>I’ll be there by noon, no charge.</p></div>
+        <ol class="talklog"><li class="us">The team says: I’ll be there by noon, no charge.</li><li class="caller">Oh, brilliant. Thank you.</li></ol>
+      </div></div>
+    </section>
+
+    <section class="part rules" id="rules">
+      <h2>Rules it can’t talk its way out of.</h2>
+      <ul>
+        <li><h3>It says it’s automated.</h3><p>In the first sentence of every call.</p></li>
+        <li><h3>It reads the details back.</h3><p>Name, address, day and time, before anything is booked.</p></li>
+        <li><h3>It never double-books.</h3><p>The calendar decides what’s free. The voice only asks it.</p></li>
+        <li><h3>A promise gets kept.</h3><p>If it says it will pass something on, the message is saved, even if the call drops.</p></li>
+        <li><h3>Ask twice for a person and your team’s phone rings.</h3><p>Unless they’re selling something. If nobody picks up, you still get the note.</p></li>
+        <li><h3>It knows when to hang up.</h3><p>After a goodbye, when it’s asked to, or when nobody has been there for a while.</p></li>
+      </ul>
+    </section>
+
+    <section class="part split" id="assistant">
+      <div class="copy"><h2>Your AI assistant can run it.</h2><p class="lead">Connect Claude, Cursor or anything that speaks MCP. It can read your website, fill in your line, make practice calls and go through your messages.</p><a class="btn plain" href="/docs#assistant">Read the docs</a></div>
+      <div class="show yellow" aria-hidden="true"><div class="window chat"><p class="you">Read our website and set up our phone line. Then test it.</p><ul class="work"><li>get_line</li><li>change_line</li><li>practice_call</li></ul><p>Your line now knows your prices, your hours and the three towns you cover. I made a practice call: it booked a visit and read the address back. It didn’t know if you charge extra on Saturdays. Do you?</p></div></div>
+    </section>
+
+    <section class="part" id="price">
+      <div class="head"><h2>Thirty minutes free. No card.</h2><p class="lead">Set it up, ring it, let customers ring it. Pay when you want to keep it.</p></div>
+      <dl class="prices">
+        <div><dt>To start</dt><dd><b>$0</b>30 minutes of calls. They don’t run out by date.</dd></div>
+        <div><dt>To keep it</dt><dd><b>$99</b>A month, with 300 minutes of calls. Stop any month.</dd></div>
+        <div><dt>Busy month</dt><dd><b>$25</b>100 more minutes. They stay yours until you use them.</dd></div>
+      </dl>
+      <p class="under">Minutes only count while it’s doing the talking. When one of you picks up, the clock stops.</p>
+    </section>
+
+    <section class="part founding" id="founding">
+      <div class="panel"><h2>We’re taking ten founding customers.</h2><div><p class="lead">We set your line up with you on a 30-minute video call, ring it together, and keep working on it until it answers the way you would.</p><a class="btn" href="/book">Book a session</a></div></div>
+    </section>
+
+    <section class="part ask" id="ask">
+      <h2>Good questions</h2>
+      <dl>
+        <div><dt>Can I use my own phone number?</dt><dd>Not yet. Today customers ring your line from a link you put on your website or send them. Phone numbers come next, and founding customers get them first.</dd></div>
+        <div><dt>What if a customer can’t talk?</dt><dd>They can type instead, or leave a written message. The answers are the same.</dd></div>
+        <div><dt>What if a customer wants a person?</dt><dd>They ask, and your team gets a message in the apps they use. Someone picks up, writes back or promises a call. If nobody can, it takes a message.</dd></div>
+        <div><dt>What does it need to know?</dt><dd>What you’d tell a new receptionist: your prices, your hours, the area you cover and what you don’t do.</dd></div>
+        <div><dt>What do you keep?</dt><dd>The words of each call, for 30 days. You can delete any call sooner, or everything at once. We don’t keep recordings of the sound.</dd></div>
+        <div><dt>Which languages?</dt><dd>English for now.</dd></div>
+        <div><dt>What does it cost?</dt><dd>The first 30 minutes of calls are free, with no card. After that it’s $99 a month with 300 minutes.</dd></div>
+        <div><dt>Will it book over my own plans?</dt><dd>Not if you connect your calendar. It reads when you’re busy and offers the times around it.</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <section id="last" class="last">
+    <h2 class="clear">Hear it for yourself.</h2>
+    <div class="pitch clear">
+      <div class="pair"><a class="btn" href="/line/tidewell" data-call="tidewell" data-name="Tidewell Plumbing">Try it out</a><a class="btn plain" href="/book">Book a session</a></div>
+      <p class="note">Your browser will ask to use your microphone.</p>
+    </div>
+  </section>
+</main>
+<!--foot-->
+
+<div class="live" id="live" role="dialog" aria-modal="true" aria-labelledby="who" hidden>
+  <div class="talk">
+    <h2 id="who">Tidewell Plumbing</h2>
+    <p class="state" id="state" role="status"></p>
+    <ol id="log" class="talklog" aria-live="polite" tabindex="0" aria-label="What has been said"></ol>
+    <div class="yourteam" id="yourteam" hidden><h3>Now you’re the team.</h3><p data-note></p><p>Write back, and the caller hears it.</p><form class="copy"><input maxlength="300" autocomplete="off" aria-label="Write back, and the caller hears it" placeholder="Write back"><button class="btn small">Send</button></form><button class="link" type="button" data-later>Promise a call instead</button></div>
+    <form class="copy" id="write" hidden><input id="say" maxlength="400" autocomplete="off" aria-label="Type instead of talking" placeholder="Talk, or type here"><button class="btn small">Send</button></form>
+    <div class="pair ways"><button class="btn end" id="end">Hang up</button><button class="btn" id="again" hidden>Call again</button><button class="btn plain" id="typed" hidden>Type instead</button><button class="btn plain" id="back" hidden>Back to the page</button></div>
+    <p class="note" id="small">The words of this call are saved for a day. Use made-up details.</p>
+  </div>
+  <div class="slot" id="slot3"><div class="ticket"></div></div>
+</div>
+<script type="module" src="/live.js"></script>
+<script type="module" src="/landing.js"></script>
+</body>
+</html>

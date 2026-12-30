@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Set up a line | Offhook</title>
+<meta name="description" content="Tell it about your business by talking or typing, then ring your own line.">
+<link rel="icon" href="/offhook.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="/" aria-label="Offhook, home"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 11c0-3 2-5 5-5h16c3 0 5 2 5 5v6c0 1.700-1 2.500-2.500 2.500h-4C24.900 19.500 24 18.600 24 17v-2h-8v2c0 1.600-.9 2.500-2.500 2.500h-4C8 19.500 7 18.700 7 17zM12 25h16l6 9H6z" fill="currentColor"/></svg>Offhook</a>
+  <nav aria-label="Main"><a href="/#calls">How it works</a><a href="/setup" aria-current="page">Set up a line</a><a href="/#price">Price</a><a href="/docs">Docs</a><a href="/office">Office</a></nav>
+  <div class="pair"><a class="btn small plain" href="/book">Book a session</a><a class="btn small" href="/?try">Try it out</a><details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 8h18M3 16h18" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></summary><nav aria-label="Menu"><a href="/#calls">How it works</a><a href="/setup">Set up a line</a><a href="/#price">Price</a><a href="/docs">Docs</a><a href="/office">Office</a><a href="/book">Book a session</a></nav></details></div>
+</header>
+<main class="page">
+  <div id="making">
+    <header class="title"><h1>Set up your line.</h1><p class="lead">Tell it what you’d tell a new receptionist. Say it or type it, then ring it and hear how it answers.</p></header>
+    <div class="two">
+      <section class="side" aria-label="Set it up by talking">
+        <div class="card pink" id="talkcard">
+          <h2>Say it</h2>
+          <p id="how">It asks, you answer, and the form fills in. About three minutes.</p>
+          <p class="state" id="state" role="status" hidden></p>
+          <ol class="talklog" id="log" aria-live="polite" tabindex="0" aria-label="What has been said" hidden></ol>
+          <div class="pair"><button class="btn" id="talk">Start talking</button><button class="btn end" id="stop" hidden>Hang up</button></div>
+        </div>
+        <div class="card line"><h2>Start from an example</h2><p>Pick the closest one, then change what isn’t true for you.</p><div class="pair" id="examples"></div></div>
+        <div class="card line"><h2>Let your AI assistant do it</h2><p>Type your business name, then connect your assistant and ask it to read your website.</p><button class="btn small plain" id="hand">Connect it</button></div>
+      </section>
+      <form id="form" class="form" novalidate>
+        <div class="field"><label for="name">Business name</label><input id="name" name="name" maxlength="60" autocomplete="organization" placeholder="Tidewell Plumbing"></div>
+        <div class="field"><label for="about">What do you do?</label><textarea id="about" name="about" maxlength="500" rows="2" placeholder="Family plumbing company. Repairs, water heaters and drains."></textarea></div>
+        <div class="field"><label for="area">Where are you, or which area do you cover?</label><input id="area" name="area" maxlength="200" placeholder="Norfolk, Virginia Beach and Chesapeake"></div>
+        <div class="field"><label for="facts">What do callers ask about?</label><textarea id="facts" name="facts" rows="6" aria-describedby="factsnote" placeholder="A visit costs 89 dollars, and that comes off the bill.&#10;Payment by card or cash after the job.&#10;No gas line work."></textarea><p class="note" id="factsnote">One fact on each line, prices first. If a price has a condition, keep them in the same sentence. If it isn’t written here, it tells the caller it doesn’t know and takes a message.</p></div>
+        <fieldset class="field"><legend>What can callers book?</legend><div class="picks"><label><input type="radio" name="books" value="visit"><span>A visit</span></label><label><input type="radio" name="books" value="appointment" checked><span>An appointment</span></label><label><input type="radio" name="books" value="table"><span>A table</span></label><label><input type="radio" name="books" value="nothing"><span>Nothing, just answer</span></label></div></fieldset>
+        <fieldset class="field"><legend>Open days</legend><div class="picks" id="days"></div></fieldset>
+        <div class="row"><div class="field"><label for="open">Opens</label><input type="time" id="open" name="open" value="09:00"></div><div class="field"><label for="close">Closes</label><input type="time" id="close" name="close" value="17:00"></div><div class="field wide"><label for="timezone">Time zone</label><select id="timezone" name="timezone"></select></div></div>
+        <div class="row" id="slots"><div class="field"><label for="length">One booking takes</label><select id="length" name="length"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1 hour 30</option><option value="120">2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option></select></div><div class="field"><label for="atOnce">At the same time</label><input type="number" id="atOnce" name="atOnce" min="1" max="50" value="1" aria-describedby="oncenote"></div><p class="note wide" id="oncenote">How many bookings fit in the same hour: your staff, chairs or tables.</p></div>
+        <div class="field" id="emailfield" hidden><label for="email">Your email</label><input id="email" type="email" autocomplete="email" aria-describedby="emailnote"><p class="note" id="emailnote">So calls and bookings reach you, and you can open your office on any device.</p></div>
+        <p class="error" id="error" role="alert"></p>
+        <div class="pair"><button class="btn" id="save">Save my line</button></div>
+      </form>
+    </div>
+  </div>
+  <div id="ready" hidden>
+    <header class="title"><h1 id="readytitle" tabindex="-1">Now ring it.</h1><p class="lead">This is what your customers will hear. If it gets something wrong, change it in your office and ring again.</p><p class="state" id="minutes"></p></header>
+    <div class="two">
+      <section class="side"><div class="card yellow"><h2 id="linename"></h2><p class="state" id="state2" role="status"></p><ol class="talklog" id="log2" aria-live="polite" tabindex="0" aria-label="What has been said" hidden></ol><div class="pair"><button class="btn" id="ring">Ring it</button><button class="btn end" id="stop2" hidden>Hang up</button></div></div></section>
+      <section class="next">
+        <div><h2>Give customers the link</h2><p>Put it on your website, in your messages or on a sign. It works on any phone with a browser.</p><div class="copy"><input id="link" readonly aria-label="Your line’s link"><button class="btn small" id="copy">Copy</button></div></div>
+        <div><h2>Choose where callers reach you</h2><p>When a caller needs a person, you get a message in Slack, Teams, <!--if:telegram-->Telegram, <!--/telegram-->Discord, <!--if:email-->email, <!--/email-->Google Chat or your own system. Open it to pick up or write back.</p><a class="btn small plain" data-office="team" href="/office#team">Connect your team</a></div>
+        <div><h2>Connect your calendar</h2><p>Bookings go around what you already have on.</p><a class="btn small plain" data-office="connect" href="/office#connect">Connect it</a></div>
+        <div><h2>Set it up with us</h2><p>We’ll go through it with you on a call, and ring it together until it answers the way you would.</p><a class="btn small plain" href="/book">Book a session</a></div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="foot">
+  <a class="mark" href="/"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 11c0-3 2-5 5-5h16c3 0 5 2 5 5v6c0 1.700-1 2.500-2.500 2.500h-4C24.900 19.500 24 18.600 24 17v-2h-8v2c0 1.600-.9 2.500-2.500 2.500h-4C8 19.500 7 18.700 7 17zM12 25h16l6 9H6z" fill="currentColor"/></svg>Offhook</a>
+  <div><h2>Product</h2><ul><li><a href="/#calls">How it works</a></li><li><a href="/setup">Set up a line</a></li><li><a href="/#price">Price</a></li><li><a href="/office">Office</a></li><li><a href="/signin">Sign in</a></li></ul></div>
+  <div><h2>Docs</h2><ul><li><a href="/docs">Start here</a></li><li><a href="/docs#apps">Connect your team’s apps</a></li><li><a href="/docs#try">Test it from code</a></li><li><a href="/docs#assistant">Connect an assistant</a></li></ul></div>
+  <div><h2>Talk to us</h2><ul><li><a href="/book">Book a session</a></li><li><a href="/line/offhook">Ring our front desk</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li></ul></div>
+  <p class="last-line">Tidewell Plumbing, Marrowby Hair, Casa Oriel and Kestrel Lane Motors are companies we made up so you can hear it work.</p>
+</footer>
+<script type="module" src="/setup.js"></script>
+</body>
+</html>

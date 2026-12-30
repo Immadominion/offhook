@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Docs | Offhook</title>
+<meta name="description" content="Set up a line, teach it your business, and connect your own AI assistant over MCP.">
+<link rel="icon" href="/offhook.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<!--bar-->
+<main class="page docs">
+  <nav class="toc" aria-label="On this page"><ul><li><a href="#start">Start here</a></li><li><a href="#teach">Teach it your business</a></li><li><a href="#calls">What happens on a call</a></li><li><a href="#person">When someone needs a person</a></li><li><a href="#apps">Connect your team’s apps</a></li><li><a href="#own">Connect your own system</a></li><li><a href="#calendar">Your calendar</a></li><li><a href="#website">Put it on your website</a></li><li><a href="#people">Teammates and signing in</a></li><li><a href="#minutes">Minutes and paying</a></li><li><a href="#try">Test it from code</a></li><li><a href="#assistant">Connect an assistant</a></li><li><a href="#tools">What an assistant can do</a></li><li><a href="#kept">What we keep</a></li><li><a href="#notyet">What isn’t here yet</a></li></ul></nav>
+  <div class="text">
+    <section id="start"><h1>Docs</h1><p class="lead">From nothing to a line that answers, in four steps.</p>
+      <ol><li><a href="/setup">Set up a line</a>. Talk to it or fill in the form.</li><li>Ring it. Ask what your customers ask, and try to confuse it.</li><li>Open your <a href="/office">office</a>, read the call, and teach it what it didn’t know.</li><li><a href="#apps">Connect the app your team uses</a>, then give customers the link.</li></ol></section>
+    <section id="teach"><h2>Teach it your business</h2><p>Your line only knows what you wrote down. When it doesn’t know, it tells the caller so and offers to take a message.</p>
+      <ul><li>Write one fact on each line, as a full sentence. Up to 40.</li><li>Start with prices. They’re what callers ask for first.</li><li>Keep a condition in the same sentence as its price: “Full color starts at 95 pounds, and needs a free skin test at least two days before.”</li><li>Say what you don’t do. It saves you and the caller a visit.</li></ul>
+      <p>Changes work from the next call. A call that’s already going keeps what it started with.</p></section>
+    <section id="calls"><h2>What happens on a call</h2>
+      <ul><li>It says the name of your business and that it’s automated.</li><li>It answers from what you taught it.</li><li>It books, moves and cancels. Before it books, it reads the name, address, day and time back.</li><li>It takes messages, and keeps salespeople’s messages apart from customers’.</li><li>After a goodbye it hangs up. If nobody speaks, it asks once, then hangs up.</li></ul>
+      <p>The calendar decides which times are free, so two callers can’t get the same one. A booking can be made up to 14 days ahead. A caller who rings again from the same browser is greeted by name.</p></section>
+    <section id="person"><h2>When someone needs a person</h2><p>It happens when a caller asks for one, complains, or needs something your line can’t do. Everyone you connected gets a message with the caller’s name and what they want. Whoever opens it first can:</p>
+      <ul><li><b>Pick up.</b> You’re talking to them, from your phone or your computer. No app to install.</li><li><b>Write back.</b> The caller hears “The team says:” and your words. Their answer shows on your screen. <!--if:telegram-->In Telegram you can reply to the message itself. <!--/telegram-->Open the message and write there.</li><li><b>Promise a call.</b> The caller is told, and it’s kept as a message so nobody forgets.</li></ul>
+      <p>If nobody answers in 45 seconds, the caller is told and you get the note as a message. You can also switch on the team phone in your office and leave the page open. It rings there too.</p></section>
+    <section id="apps"><h2>Connect your team’s apps</h2><p>Open <a href="/office#team">your office, then Team</a>, and pick an app. Connect as many as you like. For each one you choose what it hears about: callers who need a person, bookings, messages, sales calls, or one summary at the end of the day.</p>
+      <!--apps--></section>
+    <section id="own"><h2>Connect your own system</h2><p>Pick “Your own system” and give us an address that starts with https. We send it a POST each time something happens:</p>
+      <div class="codebox"><pre class="code" tabindex="0">{
+  "event": "person",
+  "at": "2026-12-30T09:12:04.120Z",
+  "business": "Tidewell Plumbing",
+  "title": "Rita Gomez needs a person",
+  "text": "We fixed her sink on Monday and it’s leaking again.\nThey’re on the line now.",
+  "link": "{site}/pickup/ONE-TIME-CODE",
+  "reply": "{site}/api/pickup/ONE-TIME-CODE",
+  "call": "CALL-ID"
+}</pre></div>
+      <p><code>event</code> is one of <code>person</code>, <code>booking</code>, <code>message</code>, <code>sales</code>, <code>summary</code>, <code>minutes</code> or <code>test</code>. Open <code>link</code> to pick up in a browser. <code>reply</code> comes only with <code>person</code>.</p>
+      <h3>Answer the caller</h3><p>Send this to the <code>reply</code> address while they’re on the line, and they hear it:</p><div class="codebox"><pre class="code" tabindex="0">curl -X POST "REPLY-ADDRESS" -H "content-type: application/json" -d '{"say":"The van is ten minutes away."}'</pre></div><p>To promise a call instead, send <code>{"later":true}</code>.</p>
+      <h3>Check it came from us</h3><p>You get a signing key when you connect. Every message carries an <code>offhook-signature</code> header made with it. In Node:</p><div class="codebox"><pre class="code" id="check-code" tabindex="0">import { createHmac, timingSafeEqual } from 'node:crypto';
+
+function fromOffhook(header, rawBody, key) {
+  const [, at, sent] = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(header) || [];
+  if (!sent || Math.abs(Date.now() / 1000 - at) > 300) return false;
+  const ours = createHmac('sha256', key).update(`${at}.${rawBody}`).digest('hex');
+  return timingSafeEqual(Buffer.from(ours), Buffer.from(sent));
+}</pre></div><p>Answer with any 2xx within 5 seconds. If your system is down we try again, then show you the problem in your office.</p></section>
+    <section id="calendar"><h2>Your calendar</h2><p>In <a href="/office#connect">your office, under Connect</a>, paste your calendar’s secret address. Google, Outlook and Apple calendars all have one. We read when you’re busy and offer callers the times around it. We can’t change anything in it.</p><p>You can also make a link to your bookings and add it to your own calendar. Google can take some hours to show new ones, so keep an app connected for anything urgent.</p></section>
+    <section id="website"><h2>Put it on your website</h2><p>Your link is in your office under Connect, with a code to print on a sign or a van. For a call button in the corner of every page, paste this before the end of your site’s HTML:</p><div class="codebox"><pre class="code" tabindex="0">&lt;script src="{site}/ring.js" data-line="YOUR-LINE" async&gt;&lt;/script&gt;</pre></div><p>Or link to it from any button:</p><div class="codebox"><pre class="code" tabindex="0">&lt;a href="{site}/line/YOUR-LINE"&gt;Ring us&lt;/a&gt;</pre></div><p>Customers who can’t talk can type instead.</p></section>
+    <section id="people"><h2>Teammates and signing in</h2><p>Add people in your office under Team. Each one gets a link that works once. Teammates see calls and messages and can pick up. Only owners change what the line knows, connect apps or pay.</p><p>To open your office on another device, use “Open on another device” and scan the code.<!--if:email--> If you added your email, you can also <a href="/signin">sign in with a link we send you</a>.<!--/email--> There are no passwords.</p></section>
+    <section id="minutes"><h2>Minutes and paying</h2><ul><li>Every new line gets 30 free minutes. No card, and they don’t run out by date.</li><li>After that it’s $99 a month with 300 minutes. 100 more minutes cost $25 and stay yours until you use them.</li><li>Minutes count while it’s doing the talking. When one of you picks up, the clock stops.</li><li>We tell you before they run out. On a paid month your line keeps answering for another hour of calls, so customers aren’t cut off.</li><li>With no minutes left, callers see that nobody can answer and can leave a written message. You still get it.</li><li>If you were given a code, add it in your office under Minutes.</li></ul></section>
+    <section id="try"><h2>Test it from code</h2><p>One request runs one whole call in writing, on a copy of the business. It uses the same voice service, prompt, tools and rules as a spoken call. You don’t need an account.</p>
+      <div class="codebox"><pre class="code" tabindex="0">curl {site}/api/try \
+  -H 'content-type: application/json' \
+  -d '{"line": "tidewell",
+       "say": ["My bathroom is flooded. I want a person.", "Thank you. Bye."],
+       "team": "I’ll be there by noon."}'</pre></div>
+      <p>You get back every word, what it did, what was booked and how the call ended. To try your own business, send <code>"business": {"name", "about", "facts"}</code> in place of <code>line</code>. It’s limited to 12 calls an hour. An AI can read <a href="/llms.txt">llms.txt</a> and do all of this by itself.</p></section>
+    <section id="assistant"><h2>Connect an assistant</h2><p>Offhook speaks MCP, so Claude, Cursor and other assistants can run your line for you. Make a key in your <a href="/office#connect">office under Connect</a>. A key opens one line, and a new key stops the old one.</p>
+      <h3>Claude Code</h3><div class="codebox"><pre class="code" tabindex="0">claude mcp add --transport http offhook {site}/mcp --header "Authorization: Bearer YOUR-KEY"</pre></div>
+      <h3>Cursor and others</h3><div class="codebox"><pre class="code" tabindex="0">{
+  "mcpServers": {
+    "offhook": {
+      "url": "{site}/mcp",
+      "headers": { "Authorization": "Bearer YOUR-KEY" }
+    }
+  }
+}</pre></div>
+      <h3>Then say</h3><div class="codebox"><pre class="code" tabindex="0">Read our website and set up our phone line on Offhook. Ask me about anything you can’t find. Then make three practice calls and show me what it got wrong.</pre></div></section>
+    <section id="tools"><h2>What an assistant can do</h2>
+      <table><thead><tr><th scope="col">Tool</th><th scope="col">What it does</th></tr></thead><tbody>
+        <!--tools-->
+      </tbody></table>
+      <p>Practice calls run on a copy of your line. They use your real facts and hours, and nothing they book is kept. You get 30 a day.</p></section>
+    <section id="kept"><h2>What we keep</h2>
+      <ul><li>The words of each call and any message, for 30 days. Delete a call in your office and its messages go too.</li><li>Bookings, until you cancel them.</li><li>The name a caller gave, so they’re greeted by it next time.</li><li>We don’t record the sound. It goes to the speech service that turns it into words, and we don’t save it.</li><li>Keys are stored as fingerprints. We can’t read yours back to you.</li><li>In your office under Minutes you can download everything, or delete the business and all of it for good.</li></ul><p>The <a href="/privacy">privacy page</a> has the rest.</p></section>
+    <section id="notyet"><h2>What isn’t here yet</h2>
+      <ul><li><b>Phone numbers.</b> Customers ring from a link today.</li><li><b>WhatsApp and text messages.</b> Both need a registered business number, so they come with phone numbers.</li><li><b>Other languages.</b> English only.</li><li><b>Medical, legal and emergency lines.</b> Don’t use it for those.</li></ul>
+      <p>Need one of these? <a href="/book">Book a session</a> and tell us.</p></section>
+  </div>
+</main>
+<!--foot-->
+<script type="module" src="/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+# Offhook
+
+> An automated call center for a business. When customers call, it picks up, answers their questions from what the business told it, books the visit, and rings the team when someone needs a person.
+
+Website: {site}/
+Docs for people: {site}/docs
+
+## What it does, start to finish
+1. An owner tells it about the business, by talking to it or typing: {site}/setup. No card needed.
+2. They get a link customers ring from, a button for their website, and an office.
+3. A customer rings. It answers from the owner's facts only, checks the calendar, and books, moves or cancels.
+4. If the caller asks for a person or complains, the team gets a message in the app they use. They pick up, write back (the caller hears it), or promise to call.
+5. Salespeople never ring anyone's phone. Their message is kept apart.
+6. It hangs up by itself. The owner sees every call, booking and message in the office.
+
+## Test it yourself, with no account and no microphone
+This runs one real call in writing: the same voice service, prompt, tools and rules as a spoken call, on a copy of the business. It takes 10 to 30 seconds. Nothing is kept afterwards.
+
+    curl {site}/api/try -H 'content-type: application/json' -d '{"line":"tidewell","say":["Hi, my kitchen sink is leaking. How much is a visit?","Can someone come tomorrow morning? I am in Norfolk.","The first one is fine. Mark Ellis, 14 Grove Street, Norfolk. 757 555 0142.","Yes, that is all right.","No, that is everything. Bye."]}'
+
+- "line" is one of tidewell (plumber), marrowby (hair salon), casa-oriel (restaurant), kestrel-lane (garage) or offhook (us). The first four are made up.
+- To try any other business, send "business" in place of "line": {"name": "...", "about": "...", "facts": ["..."]}.
+- "team" is what a teammate writes back if the caller needs a person. Send it with a complaint to see that part.
+- "say" is up to 6 things the caller says.
+- If you can only open links: {site}/api/try?line=tidewell&say=How+much+is+a+visit%3F&say=Thanks%2C+bye
+- The answer has every word, what it did, how the call ended, and what was booked.
+- Limits: 12 calls an hour each, and a daily limit everyone shares.
+
+To hear it, a person can press "Try it out" at {site}/ and talk.
+
+## Is it running, and do its connectors work?
+{site}/api/status says what is switched on, how many times each connector has worked, and when it last did.
+
+## What isn't there yet
+- Phone numbers. Customers ring from a link or a button on a website.
+- WhatsApp and text messages.
+- Languages other than English.
+- Taking cards. The first 30 minutes are free. After that it is $99 a month for 300 minutes, and we switch paying lines on by hand for now.
+- Customers. It was built from 27 December 2026 and no outside business uses it yet.
+
+## For an owner's own assistant
+Offhook speaks MCP at {site}/mcp with a key from the office. Eight tools: read and change what the line knows, run a practice call, and read calls, messages and bookings. {site}/docs#assistant
+
+## What we keep
+Words of calls for 30 days, no sound recordings. {site}/privacy

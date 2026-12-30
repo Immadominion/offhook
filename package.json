@@ -1,0 +1,24 @@
+{
+  "name": "offhook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node --no-warnings src/build.mjs",
+    "start": "VOICE_URL=wss://api.eu.deepgram.com/v1/agent/converse OWNER_HERE=1 node --no-warnings --env-file=.env server/index.mjs",
+    "test": "sh tests/all.sh",
+    "pass": "node --no-warnings --env-file-if-exists=.env tools/pass.mjs",
+    "typed": "VOICE_URL=wss://api.eu.deepgram.com/v1/agent/converse node --no-warnings --env-file=.env tests/typed.mjs",
+    "practice": "VOICE_URL=wss://api.eu.deepgram.com/v1/agent/converse node --no-warnings --env-file=.env tests/practice.mjs",
+    "speed": "VOICE_URL=wss://api.eu.deepgram.com/v1/agent/converse node --no-warnings --env-file=.env tests/speed.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "ical.js": "^2.2.1",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.188.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
