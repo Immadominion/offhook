@@ -13,7 +13,7 @@ export function ics(events, name) {
 }
 export const feed = (line) => { const b = line.business; return ics(line.bookings().map((x) => ({ uid: `booking-${x.id}`, start: instant(x.slot, b.timezone), minutes: b.length, title: x.name, where: b.theirPlace ? x.address : '', about: [x.phone, x.note].filter(Boolean).join('\n') })), `${b.name} bookings`); };
 // Callers type these words, and they go to an address we haven't checked. Anything that could be a link is left out.
-export const bare = (t) => { const s = String(t ?? '').normalize('NFKC').replace(/\p{Cf}/gu, ''); return /:\/\/|[\p{L}\p{N}-][.\u3002]\p{L}{2,}|\d{1,3}(?:\.\d{1,3}){3}/u.test(s) ? '' : s; };
+export const bare = (t) => { const s = String(t ?? '').normalize('NFKC').replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, ''); return /:\/\/|[.\u3002][^\s.,;)]/u.test(s) ? '' : s; };   // a dot with no space after it is how every address is written, in any alphabet
 // For the customer: the same booking, seen from their side.
 export const theirs = (line, x) => { const b = line.business; return ics([{ uid: `booking-${x.id}`, start: instant(x.slot, b.timezone), minutes: b.length, title: bare(b.name) || 'Your booking', where: bare(b.theirPlace ? x.address : b.area) }]); };
 
