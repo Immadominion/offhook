@@ -68,9 +68,10 @@ It took 28 seconds and it hung up by itself. Run your own: `curl https://offhook
 | **A disk that stays** | Every line, booking and call is in one SQLite file on the Sprite. There's no database server. |
 | **A schedule that wakes it** | A sleeping machine has no timers, so a Sprite automation wakes it twice an hour to send any end-of-day message that's due. `tools/deploy.sh` |
 | **Connector: Slack** | When someone rings our own line and wants a person, the Sprite posts to our Slack. The Slack key isn't in the code or on the machine. `server/slack.mjs` |
+| **Connector: Box** | What our own line knows is a text file in Box. Change a price there and the next caller hears it, with no deploy. Every call to our line leaves a one-page note in the same folder. The Box key isn't in the code or on the machine either. `server/box.mjs` |
 | **Spend limit** | $3 a month, so a bad day can't turn into a bill. |
 
-[https://offhook-cangt.sprites.app/api/status](https://offhook-cangt.sprites.app/api/status) shows what's switched on, how many times Slack has worked, and when it last did.
+[https://offhook-cangt.sprites.app/api/status](https://offhook-cangt.sprites.app/api/status) shows what's switched on, how many times each connector has worked, and when it last did.
 
 One key is on the machine: the voice service's. Fly.io's Deepgram connector doesn't carry live calls yet, so that key can't be behind it.
 
@@ -91,6 +92,7 @@ A prompt is a request. These are rules, and each one has a check in `tests/rules
 
 - `npm test` runs 115 checks with a stand-in for the voice, so it needs no key and costs nothing. Ten of them are phone calls through a phone server on your computer (`brew install livekit`). **Every update runs all of them on the Sprite itself. If one fails, the copy that's running stays.** `tools/unpack.sh`
 - `node tests/live.mjs https://offhook-cangt.sprites.app` goes through the real site with the real voice: a business sets up a line, a customer rings and asks a price, asks for a person, the team types an answer, the caller hears it, it hangs up, and everything is deleted.
+- `node tests/live-box.mjs https://offhook-cangt.sprites.app "What is your office plant called?"` rings our own line on the real site. On 31 December it didn't know. We added "Our office plant is called Gerald." to the file in Box, rang again, and it said "Gerald." We took the line out, rang again, and it didn't know.
 - `node --env-file=.env tests/live-voice.mjs https://offhook-cangt.sprites.app` speaks to the real site out loud and times the silence before each answer: 1.6 to 3.2 seconds, with two calls at once on a slow connection (30 December). The microphone is sent at 96 kbit/s, and a voice that falls behind catches up in the pauses.
 - `npm run typed` is 17 written calls with the real voice. `npm run practice` is 8 spoken ones, one AI ringing another.
 
@@ -100,7 +102,6 @@ A prompt is a request. These are rules, and each one has a check in `tests/rules
 - **WhatsApp, text messages, and languages other than English.**
 - **Taking cards.** The code is written and tested against a stand-in, but it isn't connected to a payment company.
 - **Customers.** This was built from 27 December 2026 and no outside business uses it yet. The four companies on the front page are made up, and the page says so.
-- **Box.** Our front desk reading what it knows from a file in Box, and filing a note of every call there, is written and checked against a stand-in, but it isn't connected.
 - **Real deliveries to every app.** Customers can connect Slack, Teams, Discord, Google Chat, Mattermost, Rocket.Chat, a phone alert or their own system. The messages follow each app's published format and were tested against a stand-in, not inside every app.
 
 ## Run it yourself
