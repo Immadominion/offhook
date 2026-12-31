@@ -84,12 +84,12 @@ A prompt is a request. These are rules, and each one has a check in `tests/rules
 - If a caller agrees to a time and the booking never happens, it can't hang up quietly. The team is told to confirm it.
 - When it reaches for a person over a plain question, it's sent back to look at what it was told first. Only if the answer isn't there does the team's phone ring.
 - Someone selling something never makes anybody's phone ring.
-- A phone number can be faked, so it proves nothing. On a telephone, what we know about the number is never said, and a booking only opens to someone who can say whose it is and which day.
+- A phone number can be faked, so it proves nothing. On a telephone, what we know about the number is never said, and a booking only opens to someone who gives the full name and the exact day. Three wrong tries shut it for the day.
 - After goodbye, it hangs up.
 
 ## How it's checked
 
-- `npm test` runs 114 checks with a stand-in for the voice, so it needs no key and costs nothing. Ten of them are phone calls through a phone server on your computer (`brew install livekit`). **Every update runs all of them on the Sprite itself. If one fails, the copy that's running stays.** `tools/unpack.sh`
+- `npm test` runs 115 checks with a stand-in for the voice, so it needs no key and costs nothing. Ten of them are phone calls through a phone server on your computer (`brew install livekit`). **Every update runs all of them on the Sprite itself. If one fails, the copy that's running stays.** `tools/unpack.sh`
 - `node tests/live.mjs https://offhook-cangt.sprites.app` goes through the real site with the real voice: a business sets up a line, a customer rings and asks a price, asks for a person, the team types an answer, the caller hears it, it hangs up, and everything is deleted.
 - `node --env-file=.env tests/live-voice.mjs https://offhook-cangt.sprites.app` speaks to the real site out loud and times the silence before each answer: 1.6 to 3.2 seconds, with two calls at once on a slow connection (30 December). The microphone is sent at 96 kbit/s, and a voice that falls behind catches up in the pauses.
 - `npm run typed` is 17 written calls with the real voice. `npm run practice` is 8 spoken ones, one AI ringing another.
@@ -123,7 +123,7 @@ To put it on a Sprite: `tools/online.sh` makes one with a spend limit and puts t
 |---|---|
 | Test the live product | `curl https://offhook-cangt.sprites.app/api/try` explains itself. One POST runs one whole call and returns every word, what it did and what was booked. No key. |
 | Facts, limits, what's missing | `https://offhook-cangt.sprites.app/llms.txt` |
-| Check the code | `npm test`: 114 checks, no key and no cost. The voice is a stand-in. |
+| Check the code | `npm test`: 115 checks, no key and no cost. The voice is a stand-in. |
 | Check it with the real voice | `npm run typed` (17 written calls) and `npm run practice` (8 spoken calls, one AI ringing another). Both need the key and use a few minutes of credit. |
 | The call itself | `server/call.mjs`: prompt, tools and rules |
 | Reaching the team | `server/reach.mjs` (one entry per app), `server/team.mjs` (who hears what) |
