@@ -71,9 +71,14 @@ class Talk {
     if (this.state !== 'talking') return; if (++this.asked > 1) return this.say('I can’t hear anyone, so I’ll hang up now. Please ring again any time. Goodbye.', true); this.leg.event({ type: 'quiet', heard: this.heard }); this.say('Are you still there?'); this.listen(); }, this.typing ? QUIET_MS * 5 : QUIET_MS); }); }
   whenHeard(cb) { const wait = () => { const left = (this.sent || 0) - Date.now(); if (left > 0) return setTimeout(wait, left + 150); cb(); }; setTimeout(wait, env('SETTLE_MS', 1200)); }
   say(message, thenHangUp) { if (this.dg?.readyState === 1) this.dg.send(JSON.stringify({ type: 'InjectAgentMessage', message, behavior: 'interrupt' })); if (thenHangUp) { this.state = 'closing'; setTimeout(() => this.whenHeard(() => this.finish()), 1500); } }
-  hangUp(f) { this.reply(f, 'Hanging up.'); if (this.state !== 'talking') return; this.state = 'closing'; this.whenHeard(() => this.finish()); }
+  // The voice sometimes hangs up on "thanks, bye" without a word. Then we say the goodbye for it.
+  hangUp(f) {
+    if (this.state !== 'talking') return this.reply(f, 'Hanging up.'); this.state = 'closing'; const rude = () => this.transcript.findLast((t) => t.who !== 'did')?.who === 'caller', done = () => { this.reply(f, 'Hanging up.'); this.whenHeard(() => this.finish()); };
+    if (rude()) setTimeout(() => (this.state !== 'closing' ? 0 : rude() ? this.say('Goodbye.', true) : done()), 400); else done();
+  }
   reply(f, content) { if (this.dg?.readyState === 1) this.dg.send(JSON.stringify({ type: 'FunctionCallResponse', id: f.id, name: f.name, content: typeof content === 'string' ? content : JSON.stringify(content) })); }
   did(what, detail) { this.transcript.push({ who: 'did', text: what, detail, at: Date.now() - this.started }); this.leg.event({ type: 'did', what, detail }); }
+  leave() { this.ended = null; this.leg = { audio() {}, clear() {}, event() {}, hangup() {} }; this.finish(); }                    // they went through to another line: this one closes and nothing is kept
   finish() {
     if (this.state === 'over') return; this.state = 'over'; clearInterval(this.alive); for (const t of [this.cap, this.bye, this.still, this.ringTimer, this.trying, this.check]) clearTimeout(t);
     if (this.outcome === 'answered' && !this.transcript.some((t) => t.who === 'caller')) this.outcome = 'silent';
@@ -95,6 +100,8 @@ function prompt(line, number, phone) {
 You are the automated assistant. If asked, say so plainly. Sound calm, warm and quick, like someone who has worked the front desk for years.
 
 This is a phone call. Say one or two short sentences, then let them talk. Ask one thing at a time. No lists, no symbols, no formatting. Say times and numbers the way people say them. Never read out more than three times.
+
+Phone lines blur words. If the caller says something close to "${b.name}"${/off ?hook/i.test(b.name) ? ', like "a hook", "off hook" or "off the hook",' : ''} they mean us.
 
 About the business: ${b.about}${b.area ? `\nWhere: ${b.area}.` : ''}
 Open: ${openDays(b)}, ${say(b.open)} to ${say(b.close)}.
@@ -136,7 +143,7 @@ export class Call extends Talk {
   constructor({ line, desk, leg, number, phone, limit, connect = true }) { super({ leg, limit }); Object.assign(this, { line, desk, number, phone }); line.seen(number); if (connect) this.connect(); }
   opening() {
     const { line, number } = this, b = line.business, c = line.caller(number), a = WORD[b.books], hi = c?.calls > 1 && c.name && c.kind !== 'sales' ? ` Hi again, ${c.name.split(' ')[0]}.` : '', slot = s('Date and start time, like 2027-01-30 14:00');
-    return { words: [b.name], prompt: prompt(line, number, this.phone), greeting: `${b.name}, this is the automated assistant.${hi} How can I help?`, functions: [
+    return { words: [b.name, ...(/offhook/i.test(b.name) ? ['Off hook'] : [])], prompt: prompt(line, number, this.phone), greeting: `${b.name}, this is the automated assistant.${hi} How can I help?`, functions: [
       ...(a ? [fn('check_times', 'Ask the calendar whether a day or time is free. Use it when the caller names one, or when a time was just taken.', { date: s('Like 2027-01-30'), time: s('Like 14:00') }),
         fn('book', `Book ${a[0]}. Only after the caller said yes to you reading back their details and one exact time.`, { slot, name: s('Caller name'), ...(b.theirPlace ? { address: s('Street address and city') } : {}), phone: s(b.books === 'session' ? 'Email or phone number to reach them' : 'Phone number to reach them'), note: s('What it is for, in a few words') }, ['slot', 'name', ...(b.theirPlace ? ['address'] : []), 'note'], true),
         fn('change_booking', `Move or cancel the ${a[1]} this caller already has. Only after they clearly said so.`, { action: { type: 'string', enum: ['move', 'cancel'] }, slot: s('For a move: the new date and start time, like 2027-01-30 14:00') }, ['action'], true)] : []),

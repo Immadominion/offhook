@@ -12,6 +12,7 @@ export const TABLES = `
   CREATE TABLE IF NOT EXISTS passes(hash TEXT PRIMARY KEY, note TEXT, minutes INTEGER, uses INTEGER, until INTEGER);
   CREATE TABLE IF NOT EXISTS worked(name TEXT PRIMARY KEY, times INTEGER, at INTEGER);
   CREATE TABLE IF NOT EXISTS once(id TEXT PRIMARY KEY, at INTEGER);
+  CREATE TABLE IF NOT EXISTS phones(line TEXT PRIMARY KEY, code TEXT UNIQUE, number TEXT UNIQUE);
   CREATE TABLE IF NOT EXISTS calendars(line TEXT PRIMARY KEY, out TEXT, theirs TEXT, trouble TEXT);
   CREATE INDEX IF NOT EXISTS channels_line ON channels(line);`;
 const day = () => new Date().toISOString().slice(0, 10), short = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
@@ -55,9 +56,12 @@ export const lineAccount = (q, id) => {
     calendarOut() { const s = secret(18); q('INSERT INTO calendars(line,out) VALUES(?,?) ON CONFLICT(line) DO UPDATE SET out=excluded.out').run(id, s); return s; },
     calendarTheirs: (address) => q('INSERT INTO calendars(line,theirs) VALUES(?,?) ON CONFLICT(line) DO UPDATE SET theirs=excluded.theirs, trouble=NULL').run(id, address || null),
     calendarWent: (trouble) => q('UPDATE calendars SET trouble=? WHERE line=?').run(trouble || null, id),
+    /* phone: four digits to key in on our number, and a number of its own once it has one */
+    phone() { let r = q('SELECT code, number FROM phones WHERE line=?').get(id); for (let i = 0; !r && i < 60; i++) { q('INSERT OR IGNORE INTO phones(line,code) VALUES(?,?)').run(id, String(randomInt(2000, 10000))); r = q('SELECT code, number FROM phones WHERE line=?').get(id); } return r || { code: null, number: null }; },
+    ownNumber(n) { this.phone(); if (n) q('UPDATE phones SET number=NULL WHERE number=?').run(n); return q('UPDATE phones SET number=? WHERE line=?').run(n || null, id).changes > 0; },
     /* leaving */
     everything: () => Object.fromEntries(['callers', 'bookings', 'messages', 'calls'].map((t) => [t, q(`SELECT * FROM ${t} WHERE line=?`).all(id).map(({ line, ...x }) => (x.transcript ? { ...x, transcript: JSON.parse(x.transcript) } : x))])),
-    erase() { for (const t of ['keys', 'people', 'links', 'channels', 'plans', 'calendars', 'callers', 'bookings', 'messages', 'calls']) q(`DELETE FROM ${t} WHERE line=?`).run(id); q('DELETE FROM lines WHERE id=?').run(id); }
+    erase() { for (const t of ['keys', 'people', 'links', 'channels', 'plans', 'calendars', 'phones', 'callers', 'bookings', 'messages', 'calls']) q(`DELETE FROM ${t} WHERE line=?`).run(id); q('DELETE FROM lines WHERE id=?').run(id); }
   };
 };
 
@@ -66,6 +70,8 @@ export const storeAccount = (q, line) => ({
   peek(token) { const r = q('SELECT * FROM links WHERE hash=?').get(hash(token)); return r && r.until > Date.now() ? { line: r.line, use: r.use, ...JSON.parse(r.data) } : null; },
   byEmail: (email) => q('SELECT p.* FROM people p JOIN lines l ON l.id=p.line WHERE p.email=? AND p.sure=1 ORDER BY p.made_at DESC LIMIT 20').all(String(email).trim().toLowerCase()),
   byCalendar: (s) => { const r = q('SELECT line FROM calendars WHERE out=?').get(String(s)); return r ? line(r.line) : null; },
+  byNumber: (n) => { const r = n && q('SELECT line FROM phones WHERE number=?').get(n); return r ? line(r.line) : null; },
+  byCode: (c) => { const r = q('SELECT line FROM phones WHERE code=?').get(String(c)); return r ? line(r.line) : null; },
   telegram: (chat) => q("SELECT line, id FROM channels WHERE kind='telegram' AND json_extract(address,'$.chat')=?").all(String(chat)),
   attach: (k, person) => q('UPDATE keys SET person=? WHERE hash=?').run(person, hash(k)),
   stopEmail(t, really) { const r = q("SELECT id, line FROM channels WHERE kind='email' AND json_extract(address,'$.stop')=?").get(String(t)); if (r && really) q('DELETE FROM channels WHERE id=?').run(r.id); return r || null; },
@@ -73,6 +79,7 @@ export const storeAccount = (q, line) => ({
   notOnce: (id) => q('DELETE FROM once WHERE id=?').run(id),
   makePass({ note = '', minutes = 300, uses = 1, days = 30 } = {}) { const word = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[randomInt(31)]).join(''), code = `${word()}-${word()}-${word()}`; q('INSERT INTO passes VALUES(?,?,?,?,?)').run(hash(code), note, minutes, uses, Date.now() + days * 864e5); return code; },
   spent: (pool) => q('SELECT minutes FROM spent WHERE day=? AND pool=?').get(day(), pool)?.minutes || 0,
+  spentMonth: (pool) => q('SELECT COALESCE(SUM(minutes),0) m FROM spent WHERE pool=? AND day>=?').get(pool, day().slice(0, 8)).m,
   worked: (name) => q('INSERT INTO worked VALUES(?,1,?) ON CONFLICT(name) DO UPDATE SET times=times+1, at=excluded.at').run(name, Date.now()),
   workedAt: (name) => q('SELECT times, at FROM worked WHERE name=?').get(name),
   addSpent: (pool, minutes) => q('INSERT INTO spent VALUES(?,?,?) ON CONFLICT(day,pool) DO UPDATE SET minutes=minutes+excluded.minutes').run(day(), pool, minutes),

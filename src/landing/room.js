@@ -10,7 +10,7 @@ export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const ease = (x) => { x = clamp(x); return x < 0.5 ? 8 * x ** 4 : 1 - (-2 * x + 2) ** 4 / 2; };
 
 /* ---------- shapes ---------- */
-function rounded(pts, r) {                                            // a polygon with its corners rounded off
+export function rounded(pts, r) {                                            // a polygon with its corners rounded off
   const s = new T.Shape(), n = pts.length;
   pts.forEach((p, i) => {
     const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], rr = p[2] ?? r;
@@ -21,7 +21,7 @@ function rounded(pts, r) {                                            // a polyg
   s.closePath(); return s;
 }
 const disc = (r) => new T.Shape().absarc(0, 0, r, 0, Math.PI * 2);
-function slab(shape, depth, tone, { edge = 0.022, curve = 6, side = tone } = {}) {   // thickness, plus a black line where the face turns
+export function slab(shape, depth, tone, { edge = 0.022, curve = 6, side = tone } = {}) {   // thickness, plus a black line where the face turns
   const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: edge > 0, bevelSize: edge, bevelThickness: edge, bevelOffset: -edge, bevelSegments: 1, curveSegments: curve }).toNonIndexed();
   g.deleteAttribute('uv'); g.computeVertexNormals();
   const nz = g.attributes.normal, tones = new Float32Array(nz.count);
@@ -29,7 +29,7 @@ function slab(shape, depth, tone, { edge = 0.022, curve = 6, side = tone } = {})
   g.setAttribute('tone', new T.BufferAttribute(tones, 1)); g.translate(0, 0, -depth / 2);
   return g;
 }
-const put = (g, p, q) => g.applyMatrix4(new T.Matrix4().compose(new V(...p), q ?? new Q(), new V(1, 1, 1)));
+export const put = (g, p, q) => g.applyMatrix4(new T.Matrix4().compose(new V(...p), q ?? new Q(), new V(1, 1, 1)));
 const turn = (x, y, z) => new Q().setFromEuler(new E(x, y, z));
 
 const LEAN = Math.atan2(0.9, 0.72), FACE = turn(-(Math.PI / 2 - LEAN), 0, 0), DIAL = new V(0, 0.655, 0.475);   // the dial lies on the sloping front
@@ -40,10 +40,10 @@ function dial(n = 9) {                                                // n: how 
   parts.push(put(slab(disc(0.2), 0.06, PINK, { curve: Math.round(n * 1.2), edge: 0.018 }), [0, 0, 0.14])); return parts;
 }
 export function hole(i, spin, out = new V()) { const a = -0.55 + i * 0.533 + spin; return out.set(Math.cos(a) * 0.375, Math.sin(a) * 0.375, 0.18).applyQuaternion(FACE).add(DIAL); }   // where a finger hole is, from the foot of its phone
-function phoneBase() {
+export function phoneBase(n = 9) {
   const side = [[-0.78, 0, 0.12], [0.92, 0, 0.1], [0.92, 0.3, 0.16], [0.02, 1.02, 0.3], [-0.78, 1.02, 0.2]];
   const body = put(slab(rounded(side, 0.1), 1.62, MAIN, { edge: 0.028 }), [0, 0, 0], turn(0, -Math.PI / 2, 0));
-  const parts = [body, ...dial().map((g) => put(g, DIAL.toArray(), FACE))];
+  const parts = [body, ...dial(n).map((g) => put(g, DIAL.toArray(), FACE))];
   for (const x of [-0.4, 0.4]) parts.push(put(slab(rounded([[-0.13, 0], [0.13, 0], [0.13, 0.42], [-0.13, 0.42]], 0.05), 0.3, MAIN, { edge: 0.02, curve: 3 }), [x, 0.98, -0.36]));
   return parts;
 }
@@ -55,7 +55,7 @@ export function phoneHandset(n = 6, edge = 0.028) {                    // n: how
 export function hull(parts) {                                                 // the same shape with soft normals, pushed out to make the outline
   return mergeGeometries(parts.map((p) => { const g = p.clone(); g.deleteAttribute('normal'); g.deleteAttribute('tone'); const m = mergeVertices(g, 1e-3); m.computeVertexNormals(); return m.toNonIndexed(); }));
 }
-function marks() {                                                     // the three short lines each side that say "ringing"
+export function marks() {                                                     // the three short lines each side that say "ringing"
   const list = [];
   for (const [fat, tone] of [[0.13, 0], [0.09, 1]]) for (const s of [-1, 1]) for (const [a, r, l] of [[0.3, 1.32, 0.4], [0.72, 1.36, 0.56], [1.14, 1.32, 0.4]]) {
     const g = new T.ShapeGeometry(rounded([[r - fat, -fat], [r + l + fat, -fat], [r + l + fat, fat], [r - fat, fat]], fat), 5).toNonIndexed(); g.deleteAttribute('uv'); g.rotateZ(a); if (s < 0) g.scale(-1, 1, 1);

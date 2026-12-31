@@ -7,7 +7,7 @@ Docs for people: {site}/docs
 
 ## What it does, start to finish
 1. An owner tells it about the business, by talking to it or typing: {site}/setup. No card needed.
-2. They get a link customers ring from, a button for their website, and an office.
+2. They get <!--if:phone-->four digits to key in on {phone} to try it by phone, <!--/phone-->a link customers ring from, a button for their website, and an office.<!--if:phone--> Their own US phone number comes with the monthly plan, or they forward the number they have.<!--/phone-->
 3. A customer rings. It answers from the owner's facts only, checks the calendar, and books, moves or cancels.
 4. If the caller asks for a person or complains, the team gets a message in the app they use. They pick up, write back (the caller hears it), or promise to call.
 5. Salespeople never ring anyone's phone. Their message is kept apart.
@@ -26,13 +26,13 @@ This runs one real call in writing: the same voice service, prompt, tools and ru
 - The answer has every word, what it did, how the call ended, and what was booked.
 - Limits: 12 calls an hour each, and a daily limit everyone shares.
 
-To hear it, a person can press "Try it out" at {site}/ and talk.
+To hear it, a person can press "Try it out" at {site}/ and talk<!--if:phone-->, or call {phone} from any phone. That number is Offhook's own front desk, answered by Offhook<!--/phone-->.
 
 ## Is it running, and do its connectors work?
 {site}/api/status says what is switched on, how many times each connector has worked, and when it last did.
 
 ## What isn't there yet
-- Phone numbers. Customers ring from a link or a button on a website.
+<!--if:phone-->- Phone numbers outside the US, and calling people first. It answers calls, it doesn't make them.<!--/phone--><!--if:link-->- Phone numbers. Customers ring from a link or a button on a website.<!--/link-->
 - WhatsApp and text messages.
 - Languages other than English.
 - Taking cards. The first 30 minutes are free. After that it is $99 a month for 300 minutes, and we switch paying lines on by hand for now.

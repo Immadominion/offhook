@@ -25,9 +25,10 @@
   <section id="top" class="top">
     <h1><span class="clear">An automated</span> <span class="clear">call center for</span> <span class="clear">your business.</span></h1>
     <div class="pitch clear">
-      <p class="lead">When customers call, it picks up, answers their questions and books the visit. If someone needs a person, it rings your team. Day and night.</p>
+      <p class="lead">When customers call<!--if:phone--> your number<!--/phone-->, it picks up, answers their questions and books the visit. If someone needs a person, it rings your team. Day and night.</p>
       <div class="pair"><a class="btn" href="/line/tidewell" data-call="tidewell" data-name="Tidewell Plumbing">Try it out</a><a class="btn plain" href="/book">Book a session</a></div>
-      <p class="note">You’ll be talking to Tidewell Plumbing, a company we made up.</p>
+      <!--if:phone--><p class="callus">Or call <a href="{tel}">{phone}</a> to hear it on our own phone.</p><!--/phone-->
+      <p class="note">“Try it out” rings Tidewell Plumbing, a company we made up.</p>
     </div>
   </section>
 
@@ -44,7 +45,7 @@
   <section id="calls" class="calls" aria-label="What happens on a call">
     <div class="hold">
       <div class="steps">
-        <article class="step clear"><h2>It picks up.</h2><p>Several customers can call at once, and each of them gets an answer.</p></article>
+        <article class="step clear"><h2>It picks up.</h2><p><!--if:phone-->On the number your customers already call. Several can call at once, and each of them gets an answer.<!--/phone--><!--if:link-->Several customers can call at once, and each of them gets an answer.<!--/link--></p></article>
         <article class="step clear"><h2>It does the work.</h2><p>Visits are booked, moved or cancelled before the customer hangs up.</p></article>
         <article class="step clear"><h2>It brings you in.</h2><p>When a call needs a person, your phone rings with a note: who is calling and what they need.</p></article>
         <article class="step clear"><h2>It remembers.</h2><p>When customers call again, it greets them by name and knows about their visit.</p></article>
@@ -115,7 +116,7 @@
       <div class="head"><h2>Thirty minutes free. No card.</h2><p class="lead">Set it up, ring it, let customers ring it. Pay when you want to keep it.</p></div>
       <dl class="prices">
         <div><dt>To start</dt><dd><b>$0</b>30 minutes of calls. They don’t run out by date.</dd></div>
-        <div><dt>To keep it</dt><dd><b>$99</b>A month, with 300 minutes of calls. Stop any month.</dd></div>
+        <div><dt>To keep it</dt><dd><b>$99</b>A month, with 300 minutes of calls<!--if:phone--> and your own US phone number<!--/phone-->. Stop any month.</dd></div>
         <div><dt>Busy month</dt><dd><b>$25</b>100 more minutes. They stay yours until you use them.</dd></div>
       </dl>
       <p class="under">Minutes only count while it’s doing the talking. When one of you picks up, the clock stops.</p>
@@ -128,7 +129,8 @@
     <section class="part ask" id="ask">
       <h2>Good questions</h2>
       <dl>
-        <div><dt>Can I use my own phone number?</dt><dd>Not yet. Today customers ring your line from a link you put on your website or send them. Phone numbers come next, and founding customers get them first.</dd></div>
+        <!--if:phone--><div><dt>Do my customers have to change anything?</dt><dd>No. They call your phone number, the way they always have.</dd></div>
+        <div><dt>Can I keep my number?</dt><dd>Yes. Forward it to your Offhook number: every call, or only the ones you miss. Your phone company has a setting for it, and we’ll do it with you if you like.</dd></div><!--/phone--><!--if:link--><div><dt>Can I use my own phone number?</dt><dd>Not yet. Today customers ring your line from a link you put on your website or send them. Phone numbers come next, and founding customers get them first.</dd></div><!--/link-->
         <div><dt>What if a customer can’t talk?</dt><dd>They can type instead, or leave a written message. The answers are the same.</dd></div>
         <div><dt>What if a customer wants a person?</dt><dd>They ask, and your team gets a message in the apps they use. Someone picks up, writes back or promises a call. If nobody can, it takes a message.</dd></div>
         <div><dt>What does it need to know?</dt><dd>What you’d tell a new receptionist: your prices, your hours, the area you cover and what you don’t do.</dd></div>
@@ -144,6 +146,7 @@
     <h2 class="clear">Hear it for yourself.</h2>
     <div class="pitch clear">
       <div class="pair"><a class="btn" href="/line/tidewell" data-call="tidewell" data-name="Tidewell Plumbing">Try it out</a><a class="btn plain" href="/book">Book a session</a></div>
+      <!--if:phone--><p class="callus">Or call <a href="{tel}">{phone}</a>.</p><!--/phone-->
       <p class="note">Your browser will ask to use your microphone.</p>
     </div>
   </section>

@@ -21,7 +21,7 @@ curl https://offhook-cangt.sprites.app/api/try -H 'content-type: application/jso
   "team": "I will be there by noon."}'
 ```
 
-Then [set up your own line](https://offhook-cangt.sprites.app/setup) by talking or typing. You get a link customers ring from and an office that shows every call.
+Then [set up your own line](https://offhook-cangt.sprites.app/setup) by talking or typing. You get four digits to try it from any phone, a link for your website, and an office that shows every call. Customers call your own number: a new US one, or the one you have, forwarded.
 
 <img src="docs/you-are-the-team.jpg" alt="A call to a made-up plumber. The caller wants a person, and whoever is trying it writes the team's answer." width="100%">
 
@@ -88,18 +88,18 @@ A prompt is a request. These are rules, and each one has a check in `tests/rules
 
 ## How it's checked
 
-- `npm test` runs 98 checks with a stand-in for the voice, so it needs no key and costs nothing. **Every update runs all of them on the Sprite itself. If one fails, the copy that's running stays.** `tools/unpack.sh`
+- `npm test` runs 111 checks with a stand-in for the voice, so it needs no key and costs nothing. Ten of them are phone calls through a phone server on your computer (`brew install livekit`). **Every update runs all of them on the Sprite itself. If one fails, the copy that's running stays.** `tools/unpack.sh`
 - `node tests/live.mjs https://offhook-cangt.sprites.app` goes through the real site with the real voice: a business sets up a line, a customer rings and asks a price, asks for a person, the team types an answer, the caller hears it, it hangs up, and everything is deleted.
 - `node --env-file=.env tests/live-voice.mjs https://offhook-cangt.sprites.app` speaks to the real site out loud and times the silence before each answer: 1.6 to 3.2 seconds, with two calls at once on a slow connection (30 December). The microphone is sent at 96 kbit/s, and a voice that falls behind catches up in the pauses.
 - `npm run typed` is 17 written calls with the real voice. `npm run practice` is 8 spoken ones, one AI ringing another.
 
 ## What isn't there yet
 
-- **Phone numbers.** Customers ring from a link or a button on a website.
+- **Phone numbers outside the US,** and calling people first. It answers calls.
 - **WhatsApp, text messages, and languages other than English.**
 - **Taking cards.** The code is written and tested against a stand-in, but it isn't connected to a payment company.
 - **Customers.** This was built from 27 December 2026 and no outside business uses it yet. The four companies on the front page are made up, and the page says so.
-- **Box.** Filing a note of every call in Box is written and checked against a stand-in, but it isn't connected.
+- **Box.** Our front desk reading what it knows from a file in Box, and filing a note of every call there, is written and checked against a stand-in, but it isn't connected.
 - **Real deliveries to every app.** Customers can connect Slack, Teams, Discord, Google Chat, Mattermost, Rocket.Chat, a phone alert or their own system. The messages follow each app's published format and were tested against a stand-in, not inside every app.
 
 ## Run it yourself
@@ -122,7 +122,7 @@ To put it on a Sprite: `tools/online.sh` makes one with a spend limit and puts t
 |---|---|
 | Test the live product | `curl https://offhook-cangt.sprites.app/api/try` explains itself. One POST runs one whole call and returns every word, what it did and what was booked. No key. |
 | Facts, limits, what's missing | `https://offhook-cangt.sprites.app/llms.txt` |
-| Check the code | `npm test`: 98 checks, no key and no cost. The voice is a stand-in. |
+| Check the code | `npm test`: 111 checks, no key and no cost. The voice is a stand-in. |
 | Check it with the real voice | `npm run typed` (17 written calls) and `npm run practice` (8 spoken calls, one AI ringing another). Both need the key and use a few minutes of credit. |
 | The call itself | `server/call.mjs`: prompt, tools and rules |
 | Reaching the team | `server/reach.mjs` (one entry per app), `server/team.mjs` (who hears what) |

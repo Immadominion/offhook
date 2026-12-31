@@ -7,6 +7,7 @@ These parts are not ours and keep their own licences. Ours (`LICENSE`) covers ev
 | three.js | inside `web/landing.js` | MIT, below |
 | Archivo, the font | `web/archivo.woff2` | SIL Open Font License 1.1, below |
 | ws, qrcode-generator | installed by npm, not copied here | MIT |
+| livekit-server-sdk, @livekit/rtc-node | installed by npm, not copied here | Apache 2.0 |
 | ical.js | installed by npm, not copied here | MPL 2.0 |
 
 ## three.js

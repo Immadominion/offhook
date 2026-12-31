@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs'; import path from 'node:path';
-import { clean, fresh, minutes, EXAMPLES, OURS } from './business.mjs';
+import { clean, fresh, minutes, phoneFacts, EXAMPLES, OURS } from './business.mjs';
 import { TABLES, lineAccount, storeAccount, hash } from './account.mjs';
 
 const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -29,6 +29,7 @@ export function openStore(file) {
   const busy = new Map(), made = new Map(), q = (s) => made.get(s) || made.set(s, db.prepare(s)).get(s);
   for (const x of EXAMPLES) q("INSERT INTO lines VALUES(?,'example',?,?) ON CONFLICT(id) DO UPDATE SET details=excluded.details").run(x.id, JSON.stringify(x.b), Date.now());
   q("INSERT INTO lines VALUES(?,'ours',?,?) ON CONFLICT(id) DO NOTHING").run(OURS.id, JSON.stringify(OURS.b), Date.now());   // ours can be edited in the office, so it is only written once
+  { const d = JSON.parse(q("SELECT details FROM lines WHERE id=?").get(OURS.id).details), facts = phoneFacts(d.facts || []); if (facts.join('\n') !== (d.facts || []).join('\n')) q('UPDATE lines SET details=? WHERE id=?').run(JSON.stringify({ ...d, facts }), OURS.id); }
   const row = (id) => q('SELECT * FROM lines WHERE id=?').get(String(id || ''));
 
   // Everything below belongs to one business. Nothing in here can read another one's callers.
@@ -67,7 +68,7 @@ export function openStore(file) {
       message(m) { const v = [m.name || null, m.phone || null, m.kind || 'customer', String(m.text || '').slice(0, 600)]; if (m.id && q('UPDATE messages SET name=COALESCE(?,name),phone=COALESCE(?,phone),kind=?,text=? WHERE id=? AND line=?').run(...v, m.id, id).changes) return m.id; return Number(q('INSERT INTO messages(name,phone,kind,text,number,call,at,line) VALUES(?,?,?,?,?,?,?,?)').run(...v, m.number || null, m.call || null, Date.now(), id).lastInsertRowid); },
       done: (key) => q('UPDATE messages SET done=1 WHERE id=? AND line=?').run(Number(key), id).changes > 0,
       saveCall: (c) => q('INSERT OR REPLACE INTO calls VALUES(?,?,?,?,?,?,?,?,?)').run(c.id, id, c.number || null, c.name || null, c.started, c.ended, c.outcome, c.note || null, JSON.stringify(c.transcript)),
-      calls: (n = 50) => q('SELECT id,name,started,ended,outcome,note FROM calls WHERE line=? ORDER BY started DESC LIMIT ?').all(id, Math.min(200, Math.max(1, n | 0))),
+      calls: (n = 50) => q("SELECT id,name,started,ended,outcome,note, CASE WHEN number LIKE '+%' THEN number END phone FROM calls WHERE line=? ORDER BY started DESC LIMIT ?").all(id, Math.min(200, Math.max(1, n | 0))),
       call(key) { const c = q('SELECT * FROM calls WHERE id=? AND line=?').get(String(key), id); return c && { ...c, transcript: JSON.parse(c.transcript) }; },
       forget: (key) => { q('DELETE FROM messages WHERE call=? AND line=?').run(String(key), id); return q('DELETE FROM calls WHERE id=? AND line=?').run(String(key), id).changes > 0; },
       bookings: () => q('SELECT id,slot,name,address,phone,note FROM bookings WHERE line=? AND slot>=? ORDER BY slot LIMIT 200').all(id, now().slice(0, 10)).map((x) => ({ ...x, day: nice(x.slot.slice(0, 10)), time: say(x.slot.slice(11)) })),
