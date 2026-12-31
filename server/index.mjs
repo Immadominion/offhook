@@ -29,7 +29,14 @@ const giveKey = (q, line, person) => setKeys([...mine(q).filter((x) => x.line !=
 const stranger = (l, to, more = []) => allowAll([...more, [`mail-line:${l.id}`, 150], [`mail-all:${l.plan().paid ? 'paid' : more.length ? 'asks' : 'bookings'}`, 1000], [`mail-to:${String(to).trim().toLowerCase()}`, 4]], 864e5);
 const { confirm, desks, desk, pick, look, act, tell, send: sendTo, summaries, telegram, bot } = makeTeam({ store, SITE, calls, allow, stranger }); if (process.env.TELEGRAM_TOKEN) telegram();
 const mayMail = (l, q, to) => mailOn() && stranger(l, to, [[`mail-asks:${l.id}`, 40], [`mail-ip:${ip(q)}`, 80]]);
-const phone = makePhone({ store, SITE, begin: (line, caller, leg) => line.kind !== 'owner' && caller && !allow(`rings:${caller}`, LOCAL ? 200 : 6, 864e5) ? { why: 'busy' } : begin(line, { number: caller, phone: caller, key: `phone:${caller || 'hidden'}`, leg }), missed: (line, caller, why) => { if (line.kind === 'example' || !caller) return; const text = why === 'resting' ? 'Called while your line had no minutes left.' : 'Called while every line was busy.'; line.message({ kind: 'customer', phone: caller, number: caller, text }); tell(line, { event: 'message', title: `Missed call: ${nice(caller)}`, text }); } });
+// People who hide their number share one count for each line, so a busy evening on one line never shuts another. On our own lines they get 20 calls a day between them.
+const phone = makePhone({ store, SITE, begin(line, caller, leg) {
+  const who = caller || `hidden:${line.id}`; if (line.kind !== 'owner' && !allow(`rings:${who}`, LOCAL ? 200 : caller ? 6 : 20, 864e5)) return { why: 'busy' };
+  return begin(line, { number: caller, phone: caller, key: `phone:${who}`, most: caller ? 12 : 60, leg });
+}, missed(line, caller, why) {
+  if (line.kind === 'example') return; const text = `${caller ? 'Called' : 'Somebody hiding their number called'} while ${why === 'resting' ? 'your line had no minutes left' : 'every line was busy'}.`;
+  line.message({ kind: 'customer', phone: caller, number: caller, text }); tell(line, { event: 'message', title: `Missed call: ${caller ? nice(caller) : 'hidden number'}`, text });
+} });
 const refreshAll = () => { for (const id of new Set([...desks].map((d) => d.line))) refresh(store.line(id)); };
 
 /* ---------- pages ---------- */
@@ -196,17 +203,17 @@ const no = (ws, why, text) => { json(ws, { type: 'problem', why, text }); ws.clo
 function carry(ws, pool, start) { let c; const leg = { audio: (x) => ws.readyState === 1 && ws.send(x), clear: () => json(ws, { type: 'clear' }), event: (o) => json(ws, o), hangup: () => { calls.delete(c?.id); setTimeout(() => ws.close(), 200); } }; c = start(leg); c.pool = pool; calls.set(c.id, c); ws.on('message', (d, bin) => { if (bin) return c.fromCaller(heard(ws, d)); const m = note(d); if (m.type === 'bye') c.finish(); if (m.type === 'text' && typeof m.text === 'string' && m.text.trim()) c.type(m.text.trim().slice(0, 400)); if (m.type === 'team' && c.guest) typeof m.say === 'string' && m.say.trim() ? c.relay(m.say) : c.callBack(); }); ws.on('close', () => c.finish()); return c; }
 
 // Can this line take a call right now, and out of whose minutes? The same answer for a browser and a telephone.
-function gate(line, key) {
+function gate(line, key, most = 12) {
   if (missing(line.business).length) return { why: 'unfinished' }; const plan = line.kind === 'owner' ? line.plan() : null, pool = !plan ? 'demo' : plan.own ? 'paid' : 'free'; if (plan && !plan.can) return { why: 'resting' };
-  return !room(pool) || !allow(`call:${key}`, LOCAL ? 200 : 12, 36e5) ? { why: 'busy' } : { pool };
+  return !room(pool) || !allow(`call:${key}`, LOCAL ? 200 : most, 36e5) ? { why: 'busy' } : { pool };
 }
 function ready(line) {                                                       // their calendar, and our own notes in Box, get a moment to answer. The caller isn't kept waiting for them
   const w = [line.calendar().theirs && refresh(line, { ms: 2500 }), line.kind === 'ours' && boxOn() && readBox(line.business.facts, (facts) => { if (!line.change({ facts }).wrong.length) store.worked('Box'); })].filter(Boolean);
   return w.length ? Promise.race([Promise.all(w), new Promise((ok) => setTimeout(ok, 1200))]) : null;
 }
-async function begin(line, { number, phone, key, leg }) {
-  const g = gate(line, key); if (g.why) return g; await ready(line); let c; const out = { ...leg, hangup: () => { calls.delete(c?.id); leg.hangup(); } };
-  c = new Call({ line, desk, leg: out, number, phone, ...(line.kind === 'owner' ? {} : { limit: DEMO_MS }) }); c.pool = g.pool; calls.set(c.id, c); const leave = c.leave; c.leave = () => { calls.delete(c.id); leave.call(c); }; return c;
+async function begin(line, { number, phone, key, most, leg }) {
+  const g = gate(line, key, most); if (g.why) return g; await ready(line); let c; const out = { ...leg, hangup: () => { calls.delete(c?.id); leg.hangup(); } };
+  c = new Call({ line, desk, leg: out, number, phone, ...(line.kind === 'owner' ? {} : { limit: DEMO_MS }) }); c.pool = g.pool; calls.set(c.id, c); const leave = c.leave; c.leave = () => { if (c.state !== 'over') store.addSpent(c.pool, (Date.now() - c.started) / 6e4); calls.delete(c.id); leave.call(c); }; return c;
 }
 const WHY = { unfinished: 'This line isn’t set up yet.', resting: 'Nobody can answer on this line right now.', busy: 'All lines are busy. Try again later.' };
 function onCaller(ws, u, q) {
