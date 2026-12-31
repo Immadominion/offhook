@@ -4,7 +4,6 @@ import { closing, wantsToGo, promised, wantsPerson, selling } from './words.mjs'
 import { clean, missing, openDays } from './business.mjs';
 import { say } from './store.mjs';
 import { theirs as customerCopy } from './calendar.mjs';
-import { counter } from './count.mjs';
 
 export const RATE = 24000;
 const MODEL = process.env.VOICE_MODEL || 'gpt-5.4-mini', env = (k, d) => Number(process.env[k] || d);
@@ -95,12 +94,13 @@ const WORD = { visit: ['a visit', 'visit'], appointment: ['an appointment', 'app
 const strings = (f) => { const m = /\d/.test(f) && f.split(/(?<=[.!?])\s+/).map((x) => /\b(?:needs?|must|requires?|deposit|unless|except|only (?:if|when)|at least|in advance|non-?refundable)\b.*/i.exec(x)).find(Boolean); return m && (m[0].split(' ').length > 3 ? m[0] : m.input).replace(/[.!?]$/, ''); };
 // A caller's number can be faked, and phones get shared. So on a telephone it proves nothing: what is known about the number stays unsaid, and a booking only opens to someone who can say the full name it is under and the exact day.
 // Three wrong tries from a number and that line stays shut to it for a day, however many times it rings.
-const wrong = counter(), WRONG = 3; setInterval(wrong.sweep, 6e4).unref();
+// They can still leave a message or reach a person, who can look for themselves. So faking a number shuts nobody out.
+const WRONG = 3;
 const words = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]+/gu, '').split(/\s+/).filter((w) => w.length > 1);
 const alike = (a, b) => { if (a === b) return true; if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, miss = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++miss > 1) return false; if (a.length >= b.length) i++; if (b.length >= a.length) j++; } return miss + (a.length - i) + (b.length - j) < 2; };   // one letter off, because a phone line blurs names
 const named = (t) => words(t).filter((w) => !/^(mr|mrs|ms|miss|mx|dr|sir|madam)$/.test(w));
-// Every word they give must be in the name, and the last name must be one of them. So a list of common names opens nothing.
-export const theirs = (k, a) => { const said = named(a.name), mine = named(k?.name); return !!mine.length && said.length > 0 && said.length <= 4 && said.every((w) => mine.some((x) => alike(w, x))) && said.some((w) => alike(w, mine.at(-1))) && String(a.day || '') === k.slot.slice(0, 10); };
+// Every word they give must be in the name, and the first and last name must both be there. So a list of common names opens nothing.
+export const theirs = (k, a) => { const said = named(a.name), mine = named(k?.name); return !!mine.length && said.length > 0 && said.length <= 4 && said.every((w) => mine.some((x) => alike(w, x))) && [mine[0], mine.at(-1)].every((x) => said.some((w) => alike(w, x))) && String(a.day || '') === k.slot.slice(0, 10); };
 function prompt(line, number, phone) {
   const b = line.business, c = line.caller(number), k = line.nextBooking(number), before = (c?.calls || 1) - 1, [a, word] = WORD[b.books] || [], days = new Map(), all = line.freeTimes(), soon = all.slice(0, 2).map((f) => `${f.day}, ${f.time}`); for (const f of all) { const d = `${f.day} (${f.slot.slice(0, 10)})`; days.set(d, [...(days.get(d) || []), f.slot.slice(11)]); }   // this call is already counted
   const known = phone ? `${before > 0 ? 'This number has rung before, but it may be somebody else on it.' : 'This is a new number.'}${a ? ` If they want to hear about, move or cancel ${a} they already have: ask the full name it is under and which day it is for, then call change_booking with both. Say nothing about it before that.` : ''}` : before > 0 ? `This caller has rung before (${before} time${before > 1 ? 's' : ''}).${c.name ? ` Name: ${c.name}.` : ''}${b.theirPlace && c.address ? ` Address: ${c.address}. Check it is still right instead of asking for it again.` : ''}${c.kind === 'sales' ? ' Last time they were selling something.' : ''}${k ? ` They have ${a} coming up: ${k.slot.slice(0, 10)}, ${say(k.slot.slice(11))}${k.note ? `, for "${k.note}"` : ''}.` : ''}` : 'This is a new caller.';
@@ -204,8 +204,8 @@ export class Call extends Talk {
     }
     if (f.name === 'change_booking') {
       if (this.phone && !this.visit) {
-        const k = line.nextBooking(number), key = `${line.id}:${number}`; if (wrong.over(key, WRONG)) return this.reply(f, 'No more tries from this phone today. Offer to take a message for the team.'); if (!a.name || !a.day) return this.reply(f, 'Not yet. Ask the full name it is under and which day it is for, then call this again with both.');
-        if (!theirs(k, a)) { wrong.add(key, 864e5); this.did('did not open a booking', 'the name and day didn’t match'); return this.reply(f, 'Nothing booked from this phone matches that name and day. Say only that. Ask once more for the full name and the day, or offer to take a message.'); } this.visit = k.id;
+        const k = line.nextBooking(number); if (line.wrongTries(number) >= WRONG) return this.reply(f, 'No more tries from this phone today. Offer to take a message, or to get a person.'); if (!a.name || !a.day) return this.reply(f, 'Not yet. Ask the full name it is under and which day it is for, then call this again with both.');
+        if (!theirs(k, a)) { line.wrongTry(number); this.did('did not open a booking', 'the name and day didn’t match'); return this.reply(f, 'Nothing booked from this phone matches that name and day. Say only that. Ask once more for the full name and the day, or offer to take a message.'); } this.visit = k.id;
       }
       const id = this.visit || line.nextBooking(number)?.id; if (!id) return this.reply(f, 'They have nothing booked from this phone. Offer to take a message.');
       if (a.action === 'tell') { const k = line.booking(id); return this.reply(f, `They have ${WORD[line.business.books]?.[0]} on ${k.slot.slice(0, 10)} at ${say(k.slot.slice(11))}${k.note ? `, for "${k.note}"` : ''}.`); }

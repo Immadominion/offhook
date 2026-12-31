@@ -22,6 +22,7 @@ export function openStore(file) {
     CREATE TABLE IF NOT EXISTS keys(hash TEXT PRIMARY KEY, line TEXT, use TEXT, made_at INTEGER);
     CREATE TABLE IF NOT EXISTS callers(line TEXT, number TEXT, name TEXT, address TEXT, last_at INTEGER, calls INTEGER DEFAULT 0, kind TEXT, PRIMARY KEY(line,number));
     CREATE TABLE IF NOT EXISTS bookings(id INTEGER PRIMARY KEY, line TEXT, slot TEXT, number TEXT, name TEXT, address TEXT, phone TEXT, note TEXT, made_at INTEGER);
+    CREATE TABLE IF NOT EXISTS tries(line TEXT, number TEXT, at INTEGER);
     CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, line TEXT, call TEXT, number TEXT, name TEXT, phone TEXT, kind TEXT, text TEXT, at INTEGER, done INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS calls(id TEXT PRIMARY KEY, line TEXT, number TEXT, name TEXT, started INTEGER, ended INTEGER, outcome TEXT, note TEXT, transcript TEXT);
     CREATE INDEX IF NOT EXISTS calls_line ON calls(line,started); CREATE INDEX IF NOT EXISTS bookings_line ON bookings(line,slot);${TABLES}`);
@@ -55,6 +56,8 @@ export function openStore(file) {
       seen: (n) => n && q('INSERT INTO callers(line,number,last_at,calls) VALUES(?,?,?,1) ON CONFLICT(line,number) DO UPDATE SET last_at=excluded.last_at, calls=calls+1').run(id, n, Date.now()),
       know: (n, { name, address, kind }) => n && q('UPDATE callers SET name=COALESCE(?,name), address=COALESCE(?,address), kind=COALESCE(?,kind) WHERE line=? AND number=?').run(name || null, address || null, kind || null, id, n),
       nextBooking: (n) => (n ? q('SELECT * FROM bookings WHERE line=? AND number=? AND slot>=? ORDER BY slot LIMIT 1').get(id, n, now()) : undefined),   // one still to come, not an old one
+      // Wrong tries at opening a booking. Kept here, not in memory, because this machine sleeps between calls.
+      wrongTry: (n) => q('INSERT INTO tries VALUES(?,?,?)').run(id, n, Date.now()), wrongTries: (n) => q('SELECT COUNT(*) n FROM tries WHERE line=? AND number=? AND at>?').get(id, n, Date.now() - 864e5).n,
       book({ slot, number, name, address, phone, note, call }) {
         const t = open(slot); if (!t) return { ok: false, why: 'That time is not free. Call check_times and offer another.' };
         for (const [k, v] of Object.entries({ name, ...(b.theirPlace ? { address } : {}) })) if (!String(v || '').trim()) return { ok: false, why: `Missing the ${k}. Ask for it.` };
@@ -89,6 +92,6 @@ export function openStore(file) {
     linesSince: (t) => q("SELECT COUNT(*) n FROM lines WHERE kind='owner' AND made_at>?").get(t).n,
     used: (since) => q('SELECT COALESCE(SUM(ended-started),0) ms FROM calls WHERE started>?').get(since).ms / 6e4,
     // Words of calls are not kept for ever: 30 days for a business, 1 day on the companies we made up.
-    tidy(now = Date.now()) { const old = (days, k) => { const t = now - days * 864e5, w = `line IN (SELECT id FROM lines WHERE kind ${k})`; for (const s of [`DELETE FROM calls WHERE started<? AND ${w}`, `DELETE FROM messages WHERE at<? AND ${w}`]) q(s).run(t); if (days === 1) for (const s of [`DELETE FROM callers WHERE last_at<? AND ${w}`, `DELETE FROM bookings WHERE made_at<? AND ${w}`]) q(s).run(t); }; old(30, "<>'example'"); old(1, "='example'"); q('DELETE FROM links WHERE until<?').run(now); q('DELETE FROM spent WHERE day<?').run(new Date(now - 40 * 864e5).toISOString().slice(0, 10)); }
+    tidy(now = Date.now()) { const old = (days, k) => { const t = now - days * 864e5, w = `line IN (SELECT id FROM lines WHERE kind ${k})`; for (const s of [`DELETE FROM calls WHERE started<? AND ${w}`, `DELETE FROM messages WHERE at<? AND ${w}`]) q(s).run(t); if (days === 1) for (const s of [`DELETE FROM callers WHERE last_at<? AND ${w}`, `DELETE FROM bookings WHERE made_at<? AND ${w}`]) q(s).run(t); }; old(30, "<>'example'"); old(1, "='example'"); q('DELETE FROM links WHERE until<?').run(now); q('DELETE FROM tries WHERE at<?').run(now - 864e5); q('DELETE FROM spent WHERE day<?').run(new Date(now - 40 * 864e5).toISOString().slice(0, 10)); }
   };
 }

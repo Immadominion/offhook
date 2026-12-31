@@ -61,7 +61,7 @@ export const lineAccount = (q, id) => {
     ownNumber(n) { this.phone(); if (n) q('UPDATE phones SET number=NULL WHERE number=?').run(n); return q('UPDATE phones SET number=? WHERE line=?').run(n || null, id).changes > 0; },
     /* leaving */
     everything: () => Object.fromEntries(['callers', 'bookings', 'messages', 'calls'].map((t) => [t, q(`SELECT * FROM ${t} WHERE line=?`).all(id).map(({ line, ...x }) => (x.transcript ? { ...x, transcript: JSON.parse(x.transcript) } : x))])),
-    erase() { for (const t of ['keys', 'people', 'links', 'channels', 'plans', 'calendars', 'phones', 'callers', 'bookings', 'messages', 'calls']) q(`DELETE FROM ${t} WHERE line=?`).run(id); q('DELETE FROM lines WHERE id=?').run(id); }
+    erase() { for (const t of ['keys', 'people', 'links', 'channels', 'plans', 'calendars', 'phones', 'callers', 'tries', 'bookings', 'messages', 'calls']) q(`DELETE FROM ${t} WHERE line=?`).run(id); q('DELETE FROM lines WHERE id=?').run(id); }
   };
 };
 
